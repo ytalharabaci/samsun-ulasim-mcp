@@ -1,0 +1,130 @@
+import { trNormalize } from "./search.js";
+
+// D1: statement başına en fazla 100 bağlı parametre.
+const MAX_PARAMS = 100;
+
+/**
+ * Çok satırlı INSERT statement'ları üretir, her biri parametre limitinin altında kalır.
+ * @param {D1Database} db
+ * @param {string} table
+ * @param {string[]} cols
+ * @param {unknown[][]} rows
+ */
+function insertMany(db, table, cols, rows) {
+	const perStmt = Math.floor(MAX_PARAMS / cols.length);
+	const tuple = `(${cols.map(() => "?").join(",")})`;
+	const stmts = [];
+	for (let i = 0; i < rows.length; i += perStmt) {
+		const chunk = rows.slice(i, i + perStmt);
+		const sql = `INSERT INTO ${table} (${cols.join(",")}) VALUES ${chunk.map(() => tuple).join(",")}`;
+		stmts.push(db.prepare(sql).bind(...chunk.flat()));
+	}
+	return stmts;
+}
+
+/**
+ * parse çıktısını (bundle.json) D1'e yükler. Tek bir batch = tek transaction:
+ * ya hepsi yazılır ya hiçbiri. Panelden girilen tramvay istasyonlarına dokunulmaz.
+ * @param {D1Database} db
+ * @param {any} bundle
+ */
+export async function importBundle(db, bundle) {
+	const { lines, stops, departures, tariffs, transferRules, tramHeadways } = bundle;
+	if (!Array.isArray(lines) || !lines.length) throw new Error("Geçersiz bundle: hat listesi boş");
+
+	const stmts = [
+		// Çocuk tablolar önce (foreign key)
+		...["line_stops", "line_shapes", "departures", "lines", "stops", "tariffs", "transfer_rules", "tram_headways"].map(
+			(t) => db.prepare(`DELETE FROM ${t}`),
+		),
+
+		...insertMany(
+			db,
+			"stops",
+			["code", "name", "name_norm", "lat", "lng"],
+			stops.map((s) => [s.code, s.name, trNormalize(s.name), s.lat, s.lng]),
+		),
+
+		...insertMany(
+			db,
+			"lines",
+			[
+				"id", "code", "name", "name_norm", "mode", "category", "is_night", "fare_full", "fare_reduced",
+				"start_stop_code", "end_stop_code", "landmarks", "landmarks_norm", "pdf_key",
+			],
+			lines.map((l) => [
+				l.id,
+				l.code,
+				l.name,
+				trNormalize(`${l.code} ${l.name}`),
+				l.mode,
+				l.category,
+				l.isNight ? 1 : 0,
+				l.fareFull,
+				l.fareReduced,
+				l.startStop?.code ?? null,
+				l.endStop?.code ?? null,
+				JSON.stringify(l.landmarks),
+				trNormalize(l.landmarks.join(" ")),
+				l.pdfFile ? `pdfs/${l.pdfFile}` : null,
+			]),
+		),
+
+		...insertMany(
+			db,
+			"line_stops",
+			["line_id", "seq", "stop_code"],
+			lines.flatMap((l) => l.stopCodes.map((code, i) => [l.id, i, code])),
+		),
+
+		// Geometri satırları uzun: her biri kendi statement'ında (100 KB SQL limiti parametreye işlemez)
+		...lines
+			.filter((l) => l.shape.length)
+			.map((l) => db.prepare("INSERT INTO line_shapes (line_id, coords) VALUES (?, ?)").bind(l.id, JSON.stringify(l.shape))),
+
+		...insertMany(
+			db,
+			"departures",
+			["line_id", "day_type", "time", "has_footnote"],
+			departures.map((d) => [d.lineId, d.dayType, d.time, d.hasFootnote ? 1 : 0]),
+		),
+
+		...insertMany(
+			db,
+			"tariffs",
+			["mode", "tier", "label", "full", "reduced"],
+			tariffs.map((t) => [t.mode, t.tier, t.label, t.full, t.reduced]),
+		),
+
+		...insertMany(db, "transfer_rules", ["key", "value"], Object.entries(transferRules)),
+
+		...insertMany(
+			db,
+			"tram_headways",
+			["day_type", "from_time", "to_time", "direction", "segment", "minutes"],
+			tramHeadways.map((h) => [h.dayType, h.fromTime, h.toTime, h.direction, h.segment, h.minutes]),
+		),
+
+		bumpVersion(db),
+		db
+			.prepare("INSERT INTO settings (key, value) VALUES ('last_import', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+			.bind(new Date().toISOString()),
+	];
+
+	await db.batch(stmts);
+
+	return {
+		lines: lines.length,
+		stops: stops.length,
+		departures: departures.length,
+		statements: stmts.length,
+	};
+}
+
+/**
+ * data_version'ı artırır: okuma önbellekleri bu değere göre anahtarlanır, böylece eskiler kendiliğinden düşer.
+ * @param {D1Database} db
+ */
+export function bumpVersion(db) {
+	return db.prepare("UPDATE settings SET value = CAST(value AS INTEGER) + 1 WHERE key = 'data_version'");
+}

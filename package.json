@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "parse": "node scripts/parse.js",
-    "deploy": "cf deploy"
+    "deploy": "cf deploy",
+    "seed": "node scripts/seed.js",
+    "db:migrate:local": "cf d1 migrations apply 6d7567ee-ef78-4c64-9a74-3e6c542d1e42 --local",
+    "db:migrate:remote": "cf d1 migrations apply 6d7567ee-ef78-4c64-9a74-3e6c542d1e42"
   },
   "dependencies": {
     "hono": "^5.0.3",
