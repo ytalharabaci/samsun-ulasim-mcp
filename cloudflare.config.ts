@@ -14,7 +14,7 @@ export default defineConfig({
 			runWorkerFirst: ["/api/*", "/mcp", "/mcp/*", "/pdf/*"],
 		},
 		env: {
-			DB: bindings.d1({ name: "samsun-ulasim" }),
+			DB: bindings.d1({ id: "6d7567ee-ef78-4c64-9a74-3e6c542d1e42", name: "samsun-ulasim" }),
 			FILES: bindings.r2({ name: "samsun-ulasim-files" }),
 			EVENTS: bindings.analyticsEngineDataset({ name: "samsun_ulasim_events" }),
 		},

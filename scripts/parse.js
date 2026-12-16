@@ -22,11 +22,21 @@ export const parseStopRef = (s) => {
 	return m ? { code: m[1], name: m[2] } : null;
 };
 
+/**
+ * Başlıktan hat kodu: baştaki "GECE" atlanır, rakam içeren ilk kelime koddur.
+ * "12 ŞEHİR HASTANESİ - OMÜ" → "12", "Gece E1 Omü - …" → "E1", "SAMSUN - TERME" → ""
+ */
+export const parseLineCode = (title) => {
+	const [first, second] = title.split(" ");
+	const token = first.toLocaleUpperCase("tr-TR") === "GECE" ? second : first;
+	return /\d/.test(token ?? "") ? token.toLocaleUpperCase("tr-TR") : "";
+};
+
 /** Hat detay sayfası → hat + durak + sefer verisi */
 export function parseLinePage(html, id) {
 	const $ = load(html);
 	const title = clean($("title").text().replace(/\s*-\s*Samulaş\s*$/i, ""));
-	const code = title.split(" ")[0];
+	const code = parseLineCode(title);
 
 	// Sefer saatleri
 	const departures = [];

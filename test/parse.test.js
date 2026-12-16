@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseLinePage, parseStopRef, parseTariffPage, parseTramPage, toNumber } from "../scripts/parse.js";
+import { parseLineCode, parseLinePage, parseStopRef, parseTariffPage, parseTramPage, toNumber } from "../scripts/parse.js";
 
 const SNAP = new URL("../samulas/samulas-snapshot/", import.meta.url);
 const hasSnapshot = existsSync(SNAP);
@@ -11,6 +11,14 @@ describe("yardımcılar", () => {
 		expect(toNumber("34.50 TL")).toBe(34.5);
 		expect(toNumber("5,75")).toBe(5.75);
 		expect(toNumber("yok")).toBeNull();
+	});
+
+	it("başlıktan hat kodunu çıkarır", () => {
+		expect(parseLineCode("12 ŞEHİR HASTANESİ - OMÜ")).toBe("12");
+		expect(parseLineCode("R11B OMÜ - BAFRA KAMPÜSÜ")).toBe("R11B");
+		expect(parseLineCode("Gece E1 Omü - Şehir Hastanesi")).toBe("E1");
+		expect(parseLineCode("GECE 24A OMÜ - OTOGAR")).toBe("24A");
+		expect(parseLineCode("SAMSUN - TERME")).toBe("");
 	});
 
 	it("durak referansını ayırır", () => {
