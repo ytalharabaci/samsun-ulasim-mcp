@@ -2,97 +2,56 @@
 @import "tailwindcss";
 
 /*
- * Samsun Ulaşım tasarım sistemi.
- * Renkler çalışma anı değişkenleri olarak tanımlanır ve koyu temada ayrı seçilmiş değerlerle değişir;
- * Tailwind yalnızca bu değişkenlere bağlanır (@theme inline), varsayılan paleti taşımaz.
- * Her metin/zemin çifti WCAG AA (≥ 4.5:1), iki temada da.
+ * Samsun Ulaşım tasarım sistemi: "Yeşil ulaşım", yalnızca açık tema.
+ * Renkler çalışma anı değişkenleri olarak tanımlanır; Tailwind yalnızca bu değişkenlere
+ * bağlanır (@theme inline), varsayılan paleti taşımaz.
+ * Her metin/zemin çifti WCAG AA (≥ 4.5:1); kenarlık ve ikonlar ≥ 3:1.
  */
 :root {
-	color-scheme: light dark;
+	color-scheme: light;
 
-	--bg: #f3f5f7;
+	--bg: #f5f8f6;
 	--surface: #ffffff;
-	--surface-2: #f7f9fb;
-	--ink: #14202b;
-	--ink-2: #44525e;
-	--muted: #5a6875;
-	--line: #dbe1e6;
-	--line-strong: #8593a0; /* form kenarlığı: zemine karşı ≥ 3:1 */
+	--surface-2: #f8faf9;
+	--ink: #15241d;
+	--ink-2: #45554d;
+	--muted: #5b6b63;
+	--line: #dce5e0;
+	--line-strong: #7c8b83; /* form kenarlığı: zemine karşı ≥ 3:1 */
 
-	/* Kurumsal lacivert: başlık bandı, birincil düğme, etkin sekme */
-	--brand: #133a63;
+	/* Ulaşım yeşili: birincil düğme, etkin sekme, logo */
+	--brand: #11845b;
 	--on-brand: #ffffff;
-	--brand-soft: #e7eef6;
-	--link: #1b5596;
+	--brand-soft: #e6f3ec;
+	--link: #0e6e4c;
 
-	/* Tek vurgu: sıradaki sefer ve "şimdi" bilgisi */
-	--accent: #0b7c80;
-	--on-accent: #ffffff;
-	--accent-ink: #0a6e72;
-	--accent-soft: #e2f3f3;
+	/* Sarı vurgu: yalnızca dolgu (sıradaki sefer), üstündeki yazı her zaman koyu */
+	--accent: #f2b705;
+	--on-accent: #15241d;
+	--accent-ink: #0e6e4c;
+	--accent-soft: #fef6da;
 
-	--band: #133a63;
+	/* Sayfa başlığı bandı */
+	--band: #0b5c40;
 	--band-ink: #ffffff;
-	--band-muted: #c3d3e6;
+	--band-muted: #cfe7dc;
 
 	/* Rozetler: beyaz yazı */
-	--bus: #1d5fa6;
-	--tram: #b42318;
-	--night: #3a3d8c;
+	--bus: #11845b;
+	--tram: #c8102e;
+	--night: #2e3a8c;
 
 	--danger: #b42318;
 	--danger-soft: #fdecea;
 	--ok: #1d7a46;
 	--ok-soft: #e5f4ec;
 
-	--focus: #1b5596;
-	--shadow-rgb: 16 32 48;
+	--focus: #0e6e4c;
+	--shadow-rgb: 21 36 29;
 
 	/* Panel grafiği: iki kanal (dataviz doğrulayıcısından geçti) */
 	--series-api: #257de0;
 	--series-mcp: #eb6814;
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #0c1520;
-		--surface: #132030;
-		--surface-2: #172638;
-		--ink: #e6edf3;
-		--ink-2: #b6c3ce;
-		--muted: #93a3b0;
-		--line: #253446;
-		--line-strong: #5f748b;
-
-		--brand: #8dbbeb;
-		--on-brand: #0c1520;
-		--brand-soft: #18304a;
-		--link: #8dbbeb;
-
-		--accent: #3cc4bf;
-		--on-accent: #0c1520;
-		--accent-ink: #4fd1cb;
-		--accent-soft: #113a3c;
-
-		--band: #0f2a47;
-		--band-ink: #ffffff;
-		--band-muted: #a9bed6;
-
-		--bus: #2a6db8;
-		--tram: #c4321f;
-		--night: #4b4fa8;
-
-		--danger: #ff9b8f;
-		--danger-soft: #3a1a18;
-		--ok: #6fd39b;
-		--ok-soft: #12321f;
-
-		--focus: #8dbbeb;
-		--shadow-rgb: 0 0 0;
-
-		--series-api: #338ced;
-		--series-mcp: #e76624;
-	}
 }
 
 @theme inline {

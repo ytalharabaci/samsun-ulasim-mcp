@@ -32,7 +32,7 @@ export default function Favorites() {
 							title="Henüz favori hattınız yok"
 							icon={StarIcon}
 							action={
-								<Link href="/" className="btn btn-primary">
+								<Link href="/hatlar" className="btn btn-primary">
 									Hatlara göz atın
 								</Link>
 							}

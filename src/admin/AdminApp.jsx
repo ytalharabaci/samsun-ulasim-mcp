@@ -4,6 +4,8 @@ import { LogoMark } from "../components/ui/Logo.jsx";
 import { useAsync } from "../lib.js";
 import { adminApi } from "./api.js";
 import Analytics from "./pages/Analytics.jsx";
+import Announcements from "./pages/Announcements.jsx";
+import Faq from "./pages/Faq.jsx";
 import LineEdit from "./pages/LineEdit.jsx";
 import Lines from "./pages/Lines.jsx";
 import Overview from "./pages/Overview.jsx";
@@ -18,6 +20,8 @@ const NAV = [
 	{ href: "/duraklar", label: "Duraklar" },
 	{ href: "/tarife", label: "Tarife" },
 	{ href: "/tramvay", label: "Tramvay" },
+	{ href: "/duyurular", label: "Duyurular" },
+	{ href: "/sss", label: "SSS" },
 	{ href: "/analitik", label: "Analitik" },
 ];
 
@@ -89,6 +93,8 @@ export default function AdminApp() {
 								<Route path="/duraklar" component={Stops} />
 								<Route path="/tarife" component={Tariffs} />
 								<Route path="/tramvay" component={TramStations} />
+								<Route path="/duyurular" component={Announcements} />
+								<Route path="/sss" component={Faq} />
 								<Route path="/analitik" component={Analytics} />
 								<Route>
 									<Notice>

@@ -7,6 +7,7 @@ import { invalidate } from "../db.js";
 import { importBundle } from "../importer.js";
 import { trNormalize } from "../search.js";
 import { body, HttpError, write } from "./admin-shared.js";
+import content from "./admin-content.js";
 import stops from "./admin-stops.js";
 
 const BUNDLE_KEY = "data/bundle.json";
@@ -138,6 +139,7 @@ admin.put("/lines/:id/departures/:day", async (c) => {
 });
 
 admin.route("/stops", stops);
+admin.route("/content", content);
 
 // ---- Tarife ve aktarma kuralı ---------------------------------------------
 

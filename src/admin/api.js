@@ -51,6 +51,23 @@ export const adminApi = {
 	restore: (key) => post("/backups/restore", { key }),
 
 	analytics: (days) => admin(`/analytics?days=${days}`),
+
+	announcements: () => admin("/content/announcements"),
+	announcement: (id) => admin(`/content/announcements/${id}`),
+	createAnnouncement: (a) => post("/content/announcements", a),
+	saveAnnouncement: (id, a) => put(`/content/announcements/${id}`, a),
+	deleteAnnouncement: (id) => admin(`/content/announcements/${id}`, { method: "DELETE" }),
+	uploadImage: async (id, file) => {
+		const form = new FormData();
+		form.append("image", file);
+		const res = await fetch(`/api/admin/content/announcements/${id}/image`, { method: "PUT", body: form });
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(data.error || `Görsel yüklenemedi (${res.status})`);
+		return data;
+	},
+	removeImage: (id) => admin(`/content/announcements/${id}/image`, { method: "DELETE" }),
+	faq: () => admin("/content/faq"),
+	saveFaq: (items) => put("/content/faq", { items }),
 };
 
 export const EXPORT_URL = "/api/admin/export";

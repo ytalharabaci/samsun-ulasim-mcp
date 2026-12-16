@@ -6,7 +6,7 @@ import { Skeleton } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
 import { TRAM_GROUP } from "../lines.js";
 import { DAYS, tl, useAsync, useDayParam, useMinuteTick } from "../lib.js";
-import { headwayTable } from "../tram.js";
+import { headwayTable, headwayText } from "../tram.js";
 
 const range = ({ min, max }) => (min === max ? `${min} dk` : `${min}–${max} dk`);
 
@@ -139,12 +139,10 @@ function TramNow({ data }) {
 	if (!h.running) {
 		return <p className={`${box} border-line bg-surface-2 text-ink-2`}>Şu an sefer yok.{h.firstAt && ` İlk sefer ${h.firstAt}.`}</p>;
 	}
-	const mins = h.segments.map((s) => s.minutes);
-	const [lo, hi] = [Math.min(...mins), Math.max(...mins)];
 	return (
 		<section aria-label="Şu anki sefer sıklığı" className={`${box} border-accent/30 bg-accent-soft`}>
 			<p className="text-sm font-semibold text-ink-2">Şu an</p>
-			<p className="mt-1 text-2xl font-bold sm:text-3xl">{lo === hi ? `${lo} dakikada bir` : `${lo}–${hi} dakikada bir`}</p>
+			<p className="mt-1 text-2xl font-bold sm:text-3xl">{headwayText(h)}</p>
 			<p className="mt-1 text-sm text-ink-2">
 				Saat {data.when.time} itibarıyla, {h.from}–{h.to} arası sıklık.
 			</p>

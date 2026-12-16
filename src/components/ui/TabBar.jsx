@@ -1,14 +1,14 @@
 import { Link } from "wouter";
-import { RouteIcon, StarIcon, TicketIcon } from "./icons.jsx";
+import { HomeIcon, RouteIcon, StarIcon, TicketIcon } from "./icons.jsx";
 import { NAV } from "./nav.js";
 
-const ICONS = { "/": RouteIcon, "/favoriler": StarIcon, "/ucret": TicketIcon };
+const ICONS = { "/": HomeIcon, "/hatlar": RouteIcon, "/favoriler": StarIcon, "/ucret": TicketIcon };
 
 /** Mobil alt sekme çubuğu (< 640px). Güvenli alan kadar boşluk bırakır. */
 export function TabBar({ path }) {
 	return (
 		<nav aria-label="Ana menü" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden">
-			<ul className="grid grid-cols-3">
+			<ul className="grid grid-cols-4">
 				{NAV.filter((n) => n.tab).map((item) => {
 					const current = item.match(path);
 					const Icon = ICONS[item.href];

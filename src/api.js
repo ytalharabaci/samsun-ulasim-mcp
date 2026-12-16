@@ -34,6 +34,9 @@ export const api = {
 	tramInfo: () => request("/api/tram"),
 	next: () => request("/api/next", { cache: false }),
 	health: () => request("/api/health"),
+	announcements: ({ line, limit } = {}) => request(`/api/announcements${qs({ line, limit })}`),
+	announcement: (id) => request(`/api/announcements/${id}`),
+	faq: () => request("/api/faq"),
 	fares: () => request("/api/fares"),
 	calculate: (plan) => request("/api/fare/calculate", { method: "POST", body: plan }),
 };

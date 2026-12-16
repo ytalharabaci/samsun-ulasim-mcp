@@ -8,6 +8,9 @@ export class InputError extends Error {}
 
 export const TRAM_REF = "tramvay";
 
+/** Hattın sefer bilgilendirme belgesi (R2'deki PDF), yoksa null */
+const pdfUrl = (l) => (l.pdf_key ? `/pdf/${l.pdf_key.replace(/^pdfs\//, "")}` : null);
+
 /** Liste görünümü için kısa hat özeti */
 export const summary = (l) => ({
 	id: l.id,
@@ -15,6 +18,7 @@ export const summary = (l) => ({
 	name: l.name,
 	category: l.category,
 	isNight: Boolean(l.is_night),
+	pdfUrl: pdfUrl(l),
 });
 
 /**
@@ -92,7 +96,7 @@ export async function lineDetail(db, id, { shape = true } = {}) {
 		landmarks: line.landmarks,
 		stops,
 		otherDirections,
-		pdfUrl: line.pdf_key ? `/pdf/${line.pdf_key.replace(/^pdfs\//, "")}` : null,
+		pdfUrl: pdfUrl(line),
 		...(shape && { shape: await getShape(db, line.id) }),
 	};
 }

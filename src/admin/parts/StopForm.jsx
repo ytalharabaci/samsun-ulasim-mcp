@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { Link } from "wouter";
 import { Skeleton } from "../../components/ui/Skeleton.jsx";
 import { adminApi } from "../api.js";
-import { ActionStatus, Loading, Notice } from "../ui.jsx";
+import { ActionStatus, FieldError, Loading, Notice } from "../ui.jsx";
 import { isValidStopCode, parseCoord, useAction, useLoad, useUnsavedWarning } from "../util.js";
 
 const StopMap = lazy(() => import("./StopMap.jsx"));
@@ -148,14 +148,5 @@ function Form({ initial, isNew, onDone, onCancel }) {
 				<ActionStatus action={action} />
 			</div>
 		</form>
-	);
-}
-
-function FieldError({ id, message }) {
-	if (!message) return null;
-	return (
-		<p id={`${id}-hata`} className="text-sm font-semibold text-danger">
-			{message}
-		</p>
 	);
 }

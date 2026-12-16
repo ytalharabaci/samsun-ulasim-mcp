@@ -1,43 +1,17 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
-import { track } from "../analytics.js";
-import { fareForPlan, findLines, InputError, lineDetail, NotFoundError, resolveLines, tariff } from "../services.js";
+import { fareForPlan, findLines, lineDetail, resolveLines, tariff } from "../services.js";
 import { departures } from "../timetable.js";
+import { registerAnnouncementTools } from "./mcp-announcements.js";
+import { READ_ONLY, reply, tl, tool } from "./mcp-shared.js";
 import { getCatalog } from "../db.js";
 
-const tl = (n) => `${Number(n).toFixed(2).replace(".", ",")} TL`;
-const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
-
-/** Metin + yapılandırılmış veri: model metni okur, istemci veriyi kullanabilir. */
-const reply = (text, data) => ({ content: [{ type: "text", text }], structuredContent: data });
-const fail = (message) => ({ content: [{ type: "text", text: message }], isError: true });
-
 /**
- * @param {any} env
- * @param {string} name
- * @param {(args: any) => Promise<ReturnType<typeof reply>>} fn
+ * @param {{ DB: D1Database }} env
+ * @param {string} origin duyuru bağlantıları için sitenin adresi
  */
-const tool = (env, name, fn) => async (args) => {
-	const started = Date.now();
-	let status = 200;
-	try {
-		return await fn(args);
-	} catch (e) {
-		if (e instanceof InputError || e instanceof NotFoundError) {
-			status = 400;
-			return fail(e.message);
-		}
-		status = 500;
-		console.error(e);
-		return fail("Beklenmeyen bir hata oluştu.");
-	} finally {
-		track(env, { channel: "mcp", name, line: args?.line ?? null, ms: Date.now() - started, status });
-	}
-};
-
-/** @param {{ DB: D1Database }} env */
-function createServer(env) {
+function createServer(env, origin) {
 	const db = env.DB;
 	const server = new McpServer({ name: "samsun-ulasim", version: "1.0.0" });
 
@@ -196,6 +170,8 @@ function createServer(env) {
 		}),
 	);
 
+	registerAnnouncementTools(server, env, origin);
+
 	return server;
 }
 
@@ -205,7 +181,8 @@ function createServer(env) {
  * @param {ExecutionContext} ctx
  */
 export function handleMcp(request, env, ctx) {
-	return createMcpHandler(() => createServer(env), {
+	const origin = new URL(request.url).origin;
+	return createMcpHandler(() => createServer(env, origin), {
 		allowedHostnames: env.MCP_HOSTNAMES ? String(env.MCP_HOSTNAMES).split(",") : undefined,
 	})(request, env, ctx);
 }

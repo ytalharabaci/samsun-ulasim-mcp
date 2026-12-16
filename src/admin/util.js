@@ -100,3 +100,25 @@ export function parseCoord(text, axis) {
 	if (value < min || value > max) return { value: null, error: `${label} ${min} ile ${max} arasında olmalı.` };
 	return { value, error: null };
 }
+
+// Türkiye 2016'dan beri yıl boyu UTC+3; datetime-local alanı tarayıcının saat diliminden bağımsız İstanbul saatini gösterir.
+const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
+
+/** ISO → "YYYY-MM-DDTHH:MM" (İstanbul saati), <input type="datetime-local"> için. */
+export const toLocalInput = (iso) => new Date(new Date(iso).getTime() + ISTANBUL_OFFSET_MS).toISOString().slice(0, 16);
+
+/** <input type="datetime-local"> değeri (İstanbul saati) → ISO; boş ya da geçersizse null. */
+export function fromLocalInput(value) {
+	const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value ?? "");
+	if (!m) return null;
+	const [, y, mo, d, h, mi] = m.map(Number);
+	const ms = Date.UTC(y, mo - 1, d, h, mi) - ISTANBUL_OFFSET_MS;
+	// Taşan değerleri (13. ay, 99. saat) reddet: geri çevirince aynı değer çıkmalı
+	return toLocalInput(ms) === value ? new Date(ms).toISOString() : null;
+}
+
+/** Duyurunun paneldeki durumu. Gelecek tarihli yayın zamanlanmış sayılır; halka açık tarafta o ana kadar görünmez. */
+export function announcementStatus({ published, publishedAt }, now = new Date()) {
+	if (!published) return "Taslak";
+	return new Date(publishedAt) > now ? "Zamanlanmış" : "Yayında";
+}

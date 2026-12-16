@@ -28,6 +28,20 @@ app.get("/pdf/:file{[A-Za-z0-9_.-]+\\.pdf}", async (c) => {
 	});
 });
 
+// Duyuru kapak görselleri R2'den. Anahtar her yüklemede yenilendiği için içerik değişmez.
+app.get("/img/images/announcements/:file{[A-Za-z0-9-]+\\.(?:jpg|png|webp)}", async (c) => {
+	const obj = await c.env.FILES.get(`images/announcements/${c.req.param("file")}`);
+	if (!obj) return c.json({ error: "Görsel bulunamadı" }, 404);
+	return new Response(obj.body, {
+		headers: {
+			"content-type": obj.httpMetadata?.contentType ?? "application/octet-stream",
+			"cache-control": "public, max-age=31536000, immutable",
+			"x-content-type-options": "nosniff",
+			etag: obj.httpEtag,
+		},
+	});
+});
+
 app.onError((err, c) => {
 	console.error(err);
 	return c.json({ error: "Sunucu hatası" }, 500);

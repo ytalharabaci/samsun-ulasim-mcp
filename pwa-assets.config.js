@@ -2,7 +2,7 @@ import { defineConfig, minimal2023Preset } from "@vite-pwa/assets-generator/conf
 
 // İkon zaten tam kenarlı ve maskable güvenli alanına göre çizildi (public/icon.svg):
 // ek kenar boşluğu verilmez, kenar dolgusu kurumsal lacivert olur.
-const brand = { background: "#133a63", fit: "contain" };
+const brand = { background: "#11845b", fit: "contain" };
 
 export default defineConfig({
 	preset: {

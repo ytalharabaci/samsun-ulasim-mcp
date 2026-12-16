@@ -6,20 +6,28 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // Workbox eşleştirici fonksiyonları toString ile sw.js'e kopyalanır:
 // dışarıdaki bir yardımcıya başvuramazlar, her biri kendi içinde tam olmalı.
-// Halka açık API (/api/admin hariç). Sefer yanıtları (/…/departures, /api/next) "şu an"a bağlı: önce ağ, yoksa son hâl.
-const publicTimeDependent = ({ url, sameOrigin, request }) =>
+// Halka açık API (/api/admin hariç). Önce ağ, yoksa son hâl: "şu an"a bağlı sefer yanıtları (/…/departures, /api/next)
+// ve panelden değişince hemen görünmesi gereken duyurular ile SSS. Geri kalanı (hatlar, tarife) önce önbellek.
+const publicFresh = ({ url, sameOrigin, request }) =>
 	sameOrigin &&
 	request.method === "GET" &&
 	url.pathname.startsWith("/api/") &&
 	!url.pathname.startsWith("/api/admin") &&
-	(url.pathname.endsWith("/departures") || url.pathname === "/api/next");
+	(url.pathname.endsWith("/departures") ||
+		url.pathname === "/api/next" ||
+		url.pathname.startsWith("/api/announcements") ||
+		url.pathname === "/api/faq");
 const publicStatic = ({ url, sameOrigin, request }) =>
 	sameOrigin &&
 	request.method === "GET" &&
 	url.pathname.startsWith("/api/") &&
 	!url.pathname.startsWith("/api/admin") &&
 	!url.pathname.endsWith("/departures") &&
-	url.pathname !== "/api/next";
+	url.pathname !== "/api/next" &&
+	!url.pathname.startsWith("/api/announcements") &&
+	url.pathname !== "/api/faq";
+// Duyuru kapak görselleri: anahtar her yüklemede değişir, içerik değişmez.
+const announcementImage = ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/img/");
 
 /**
  * Cloudflare Web Analytics beacon'ı: yalnızca token verilmişse eklenir (çerezsiz, kişisel veri yok).
@@ -57,8 +65,8 @@ export default defineConfig(({ mode }) => ({
 				lang: "tr",
 				start_url: "/",
 				display: "standalone",
-				background_color: "#f3f5f7",
-				theme_color: "#ffffff",
+				background_color: "#f5f8f6",
+				theme_color: "#11845b",
 				icons: [
 					{ src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
 					{ src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
@@ -71,10 +79,10 @@ export default defineConfig(({ mode }) => ({
 				// Yönetim paneli çevrimdışı çalışmaz ve vatandaşın cihazına inmez.
 				globIgnores: ["**/AdminApp-*", "**/StopMap-*"],
 				navigateFallback: "/index.html",
-				navigateFallbackDenylist: [/^\/admin/, /^\/api\//, /^\/mcp/, /^\/pdf\//, /^\/cdn-cgi\//],
+				navigateFallbackDenylist: [/^\/admin/, /^\/api\//, /^\/mcp/, /^\/pdf\//, /^\/img\//, /^\/cdn-cgi\//],
 				runtimeCaching: [
 					{
-						urlPattern: publicTimeDependent,
+						urlPattern: publicFresh,
 						handler: "NetworkFirst",
 						options: {
 							cacheName: "seferler",
@@ -88,6 +96,14 @@ export default defineConfig(({ mode }) => ({
 						options: {
 							cacheName: "veri",
 							expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 3600 },
+						},
+					},
+					{
+						urlPattern: announcementImage,
+						handler: "CacheFirst",
+						options: {
+							cacheName: "gorseller",
+							expiration: { maxEntries: 30, maxAgeSeconds: 90 * 24 * 3600 },
 						},
 					},
 				],

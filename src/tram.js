@@ -29,3 +29,14 @@ export function headwayTable(headways, dayType) {
 	}
 	return { directions, ranges: [...ranges.values()].sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to)) };
 }
+
+/**
+ * Şu anki sıklığın kısa metni: "10 dakikada bir" ya da "7–14 dakikada bir". Sefer yoksa null.
+ * @param {{ running: boolean, segments: { minutes: number }[] } | undefined} headway /api/tram/departures yanıtındaki headway
+ */
+export function headwayText(headway) {
+	if (!headway?.running || !headway.segments.length) return null;
+	const mins = headway.segments.map((s) => s.minutes);
+	const [lo, hi] = [Math.min(...mins), Math.max(...mins)];
+	return lo === hi ? `${lo} dakikada bir` : `${lo}–${hi} dakikada bir`;
+}

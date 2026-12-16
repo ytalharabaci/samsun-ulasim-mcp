@@ -23,9 +23,9 @@ export default function Browse({ lineId, tram }) {
 	const showList = !hasSelection || isDesktop;
 
 	const header = tram
-		? { title: "Tramvay", crumbs: [{ href: "/", label: "Ana sayfa" }, { href: "/", label: "Hatlar" }, { label: "Tramvay" }] }
+		? { title: "Tramvay", crumbs: [{ href: "/", label: "Ana sayfa" }, { href: "/hatlar", label: "Hatlar" }, { label: "Tramvay" }] }
 		: lineId
-			? { title: selected ? `${selected.code} hattı` : "Hat", crumbs: [{ href: "/", label: "Ana sayfa" }, { href: "/", label: "Hatlar" }, { label: selected?.code || "Hat" }] }
+			? { title: selected ? `${selected.code} hattı` : "Hat", crumbs: [{ href: "/", label: "Ana sayfa" }, { href: "/hatlar", label: "Hatlar" }, { label: selected?.code || "Hat" }] }
 			: {
 					title: "Hatlar ve sefer saatleri",
 					description: "Samsun'daki otobüs ve tramvay hatlarının sefer saatleri, güzergâhları ve ücretleri.",
@@ -33,12 +33,12 @@ export default function Browse({ lineId, tram }) {
 				};
 
 	useEffect(() => {
-		document.title = tram ? "Tramvay · Samsun Ulaşım" : selected ? `${selected.code} ${lineTitle(selected)} · Samsun Ulaşım` : "Samsun Ulaşım";
+		document.title = tram ? "Tramvay · Samsun Ulaşım" : selected ? `${selected.code} ${lineTitle(selected)} · Samsun Ulaşım` : "Hatlar · Samsun Ulaşım";
 	}, [tram, selected]);
 
 	return (
 		<>
-			<PageHeader {...header} back={hasSelection ? { href: "/", label: "Tüm hatlar" } : undefined} />
+			<PageHeader {...header} back={hasSelection ? { href: "/hatlar", label: "Tüm hatlar" } : undefined} />
 			<div className="mx-auto max-w-page px-4 py-5 sm:py-6 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:px-6 lg:py-8">
 				{showList && (
 					<div className={hasSelection ? "hidden lg:block" : undefined}>

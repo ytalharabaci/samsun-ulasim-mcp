@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Link, useLocation } from "wouter";
 import { api } from "../api.js";
+import { LineNotices } from "../components/line/LineNotices.jsx";
 import { NextDeparture } from "../components/line/NextDeparture.jsx";
 import { RouteStrip } from "../components/line/RouteStrip.jsx";
 import { TimeGrid } from "../components/line/TimeGrid.jsx";
@@ -36,6 +37,7 @@ export default function LineDetail({ id }) {
 
 	return (
 		<div className="space-y-5">
+			<LineNotices lineId={l.id} />
 			<Card>
 				<div className="flex items-start gap-4">
 					<LineBadge item={l} size="lg" />

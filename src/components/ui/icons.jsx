@@ -81,3 +81,31 @@ export const InfoIcon = (p) => (
 		<path d="M12 11v5m0-8h.01" />
 	</Icon>
 );
+
+export const HomeIcon = (p) => (
+	<Icon {...p}>
+		<path d="m3 11 9-7 9 7" />
+		<path d="M5 10v10h5v-6h4v6h5V10" />
+	</Icon>
+);
+
+export const MegaphoneIcon = (p) => (
+	<Icon {...p}>
+		<path d="M4 10v4a1 1 0 0 0 1 1h3l7 4V5L8 9H5a1 1 0 0 0-1 1z" />
+		<path d="M18.5 9a4 4 0 0 1 0 6M8 15l1.5 5" />
+	</Icon>
+);
+
+export const TramIcon = (p) => (
+	<Icon {...p}>
+		<rect x="6" y="6" width="12" height="12" rx="3" />
+		<path d="M6 13h12M9 3h6M12 3v3M9 18l-2 3m8-3 2 3" />
+	</Icon>
+);
+
+export const HelpIcon = (p) => (
+	<Icon {...p}>
+		<circle cx="12" cy="12" r="9" />
+		<path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6m0 3h.01" />
+	</Icon>
+);

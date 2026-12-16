@@ -14,7 +14,7 @@ export default function LineMap({ shape, stops }) {
 		}).addTo(map);
 
 		const css = getComputedStyle(document.documentElement);
-		const brand = css.getPropertyValue("--brand").trim() || "#133a63";
+		const brand = css.getPropertyValue("--brand").trim() || "#11845b";
 		const surface = css.getPropertyValue("--surface").trim() || "#ffffff";
 		const route = L.polyline(shape, { color: brand, weight: 5, opacity: 0.85 }).addTo(map);
 

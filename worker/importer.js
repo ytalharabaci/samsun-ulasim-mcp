@@ -118,6 +118,22 @@ export async function importBundle(db, bundle) {
 				]
 			: []),
 
+		// Duyurular ve SSS de yalnızca yedekte var; parse çıktısıyla gelen import onlara dokunmaz.
+		...(Array.isArray(bundle.announcements)
+			? [
+					db.prepare("DELETE FROM announcements"),
+					...insertMany(
+						db,
+						"announcements",
+						["id", "title", "summary", "body", "image_key", "line_code", "published", "published_at", "created_at", "updated_at"],
+						bundle.announcements.map((a) => [a.id, a.title, a.summary, a.body, a.image_key ?? null, a.line_code ?? null, a.published, a.published_at, a.created_at, a.updated_at]),
+					),
+				]
+			: []),
+		...(Array.isArray(bundle.faq)
+			? [db.prepare("DELETE FROM faq"), ...insertMany(db, "faq", ["seq", "question", "answer"], bundle.faq.map((f) => [f.seq, f.question, f.answer]))]
+			: []),
+
 		bumpVersion(db),
 		db
 			.prepare("INSERT INTO settings (key, value) VALUES ('last_import', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dateText, isValidStopCode, move, parseCoord, parseMoney, parseTimes } from "../src/admin/util.js";
+import { announcementStatus, fromLocalInput, toLocalInput } from "../src/admin/util.js";
 
 describe("parseTimes", () => {
 	it("boşluk, virgül ve noktalı virgülle ayrılmış saatleri sıralar", () => {
@@ -68,5 +69,29 @@ describe("parseCoord", () => {
 		expect(parseCoord("abc", "lat").error).toMatch(/sayı/);
 		expect(parseCoord("36.3", "lat").error).toMatch(/40/);
 		expect(parseCoord("41.2", "lng").error).toMatch(/34/);
+	});
+});
+
+describe("İstanbul tarih-saat alanı", () => {
+	it("ISO → datetime-local değeri (İstanbul saati)", () => {
+		expect(toLocalInput("2026-12-15T07:00:00.000Z")).toBe("2026-12-15T10:00");
+		expect(toLocalInput("2026-12-31T22:30:00.000Z")).toBe("2027-01-01T01:30");
+	});
+	it("datetime-local değeri → ISO (İstanbul UTC+3)", () => {
+		expect(fromLocalInput("2026-12-15T10:00")).toBe("2026-12-15T07:00:00.000Z");
+		expect(fromLocalInput("2027-01-01T01:30")).toBe("2026-12-31T22:30:00.000Z");
+	});
+	it("geçersiz ya da boş değer null", () => {
+		expect(fromLocalInput("")).toBeNull();
+		expect(fromLocalInput("2026-13-40T99:00")).toBeNull();
+	});
+});
+
+describe("announcementStatus", () => {
+	const now = new Date("2026-12-16T12:00:00.000Z");
+	it("yayında, zamanlanmış, taslak", () => {
+		expect(announcementStatus({ published: true, publishedAt: "2026-12-15T07:00:00.000Z" }, now)).toBe("Yayında");
+		expect(announcementStatus({ published: true, publishedAt: "2026-12-20T07:00:00.000Z" }, now)).toBe("Zamanlanmış");
+		expect(announcementStatus({ published: false, publishedAt: "2026-12-15T07:00:00.000Z" }, now)).toBe("Taslak");
 	});
 });

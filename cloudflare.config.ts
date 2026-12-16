@@ -10,8 +10,8 @@ export default defineConfig({
 		observability: { enabled: true },
 		assets: {
 			notFoundHandling: "single-page-application",
-			// API, MCP ve PDF istekleri statik dosyalara düşmeden Worker'a gider.
-			runWorkerFirst: ["/api/*", "/mcp", "/mcp/*", "/pdf/*"],
+			// API, MCP, PDF ve görsel istekleri statik dosyalara düşmeden Worker'a gider.
+			runWorkerFirst: ["/api/*", "/mcp", "/mcp/*", "/pdf/*", "/img/*"],
 		},
 		env: {
 			DB: bindings.d1({ id: "6d7567ee-ef78-4c64-9a74-3e6c542d1e42", name: "samsun-ulasim" }),

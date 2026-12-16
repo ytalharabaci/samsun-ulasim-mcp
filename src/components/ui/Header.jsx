@@ -13,7 +13,7 @@ export function Header({ path }) {
 				</Link>
 				<nav aria-label="Ana menü" className="ml-auto hidden h-full sm:block">
 					<ul className="flex h-full">
-						{NAV.map((item) => {
+						{NAV.filter((n) => n.header).map((item) => {
 							const current = item.href === active;
 							return (
 								<li key={item.href} className="h-full">

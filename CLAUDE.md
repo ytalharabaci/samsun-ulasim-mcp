@@ -8,9 +8,9 @@ Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel
 
 - Bir **iş görüşmesinde gösterilecek demo**. Ticari değil, canlı bir ürün değil.
 - Her karar şu soruya göre verilir: **görüşmede güvenilir çalışıyor, iyi görünüyor ve kodu gösterilebilir mi?**
-- Kapsam bilerek dar tutulur: otobüs, tramvay ve ücret/aktarma hesaplama. Teleferik, deniz araçları ve otoparklar kapsam dışıdır.
+- Kapsam bilerek dar tutulur: otobüs, tramvay, ücret/aktarma hesaplama; bunların yanında duyurular, sefer bilgilendirme belgeleri (PDF), sık sorulan sorular ve hakkında sayfası. Teleferik, deniz araçları ve otoparklar kapsam dışıdır. Kaynak sitedeki kurumsal sayfalar (tarihçe, iletişim) kimliğe bürünmek olacağı için, kart başvurusu/bakiye yükleme ise sahte işlem ve kişisel veri gerektirdiği için bilerek yok.
 - Demonun yıldızı MCP'dir: Claude'a "Atakent'ten Üniversite'ye nasıl giderim, kaça mal olur?" diye sorulur, cevap bu sunucudan gelir. PWA aynı verinin vatandaş arayüzüdür.
-- Kaynak sitenin yalnızca **yapısı** referans alındı (başlık bandı + konum yolu, net menü, düzenli footer). Kimlik bizim: adı **Samsun Ulaşım**, kurumsal lacivert + tek turkuaz vurgu, güzergâh şeridi logosu (`src/styles/tokens.css`, `src/components/ui/Logo.jsx`).
+- Kaynak sitenin yalnızca **yapısı** referans alındı (başlık bandı + konum yolu, net menü, düzenli footer). Kimlik bizim: adı **Samsun Ulaşım**, "Yeşil ulaşım" paleti (ulaşım yeşili #11845B + sarı vurgu #F2B705, yalnızca açık tema), güzergâh şeridi logosu (`src/styles/tokens.css`, `src/components/ui/Logo.jsx`).
 
 ## Kesin kurallar
 
@@ -80,32 +80,37 @@ Panel analitiği ──> Analytics SQL binding (token yok)
 samsun-ulasim-mcp/
 ├── cloudflare.config.ts          # Worker, D1/R2/AE bağlantıları, assets
 ├── vite.config.js                # React + Cloudflare + PWA + opsiyonel Web Analytics
-├── migrations/0001_init.sql      # D1 şeması
+├── migrations/                   # 0001_init (hat verisi), 0002_content (duyurular, SSS)
+├── data/content/                 # örnek içerik: seed.sql + kapak görselleri (images/)
 ├── data/parsed/bundle.json       # parse çıktısı (git'te), import birimi
 ├── samulas/                      # ham snapshot (git'e girmez; R2'de arşivi var)
 ├── scripts/
 │   ├── parse.js                  # snapshot → bundle.json
 │   ├── seed.js                   # yerel D1'e bundle yükler (panel import uç noktası üzerinden)
-│   └── seed-remote.js            # uzak D1'e bundle yükler (cf d1 raw, Access gerekmez)
+│   ├── seed-remote.js            # uzak D1'e bundle yükler (cf d1 raw, Access gerekmez)
+│   └── seed-content.js           # örnek duyurular + SSS (data/content/) → D1, kapak görselleri → R2
 ├── worker/
-│   ├── index.js                  # Hono app: /api, /api/admin, /mcp, /pdf/:file
+│   ├── index.js                  # Hono app: /api, /api/admin, /mcp, /pdf/:file, /img/…
 │   ├── db.js                     # katalog + versiyonlu bellek önbelleği
 │   ├── services.js  timetable.js # REST ve MCP'nin ortak iş mantığı (timetable: seferler, /api/next, tramvay)
-│   ├── time.js  fare.js  search.js   # saf fonksiyonlar, birim testli
+│   ├── content-services.js       # duyurular ve SSS (REST + MCP ortak)
+│   ├── time.js  fare.js  search.js  content.js   # saf fonksiyonlar, birim testli
 │   ├── importer.js  backup.js    # bundle ↔ D1 ↔ R2
 │   ├── access.js  analytics.js
-│   └── routes/ api.js  mcp.js  admin.js  admin-stops.js  admin-shared.js
+│   └── routes/ api.js  mcp.js  mcp-shared.js  mcp-announcements.js  admin.js  admin-stops.js  admin-content.js  admin-shared.js
 ├── src/                          # React
-│   ├── App.jsx  api.js  lib.js (hook'lar)  lines.js  tram.js (saf, testli)
-│   ├── styles/tokens.css         # renk/tip/radius/gölge token'ları, açık+koyu, @theme inline
-│   ├── pages/ Browse (liste+detay)  LineList  LineDetail  TramDetail  Favorites  FareCalc
+│   ├── App.jsx  api.js  lib.js (hook'lar)  lines.js  tram.js  home.js (saf, testli)
+│   ├── styles/tokens.css         # renk/tip/radius/gölge token'ları, yalnızca açık tema, @theme inline
+│   ├── pages/ Home  Browse (liste+detay)  LineList  LineDetail  TramDetail  Favorites  FareCalc
+│   │          Announcements  AnnouncementDetail  Documents  Faq  About
 │   ├── components/ui/            # Header Footer TabBar PageHeader LineBadge LineRow Card Tabs EmptyState Skeleton Logo icons
-│   ├── components/line/          # NextDeparture TimeGrid RouteStrip
+│   ├── components/line/          # NextDeparture TimeGrid RouteStrip LineNotices
+│   ├── components/home/ content/ # HomeHero, AnnouncementCard
 │   ├── components/LineMap.jsx    # lazy (Leaflet)
 │   └── admin/                    # lazy chunk; halka açık bundle'a ve SW önbelleğine girmez
 │       ├── AdminApp.jsx  api.js  util.js  ui.jsx
-│       ├── pages/ Overview  Lines  LineEdit  Stops  Tariffs  TramStations  Analytics
-│       └── parts/ LineForm  StopsEditor  StopSearch  StopForm  StopMap  DeparturesEditor  TariffTable  RulesForm  DailyChart  daily.js
+│       ├── pages/ Overview  Lines  LineEdit  Stops  Tariffs  TramStations  Announcements  Faq  Analytics
+│       └── parts/ LineForm  StopsEditor  StopSearch  StopForm  StopMap  AnnouncementForm  DeparturesEditor  TariffTable  RulesForm  DailyChart  daily.js
 ├── public/                       # ikonlar (pnpm icons), robots.txt
 └── test/                         # Vitest; e2e/offline-smoke.js (playwright-cli)
 ```
@@ -123,6 +128,8 @@ Bu bir demo. İlkeler kodu okunur kılmak için var, soyutlama yığmak için de
 ## D1 şeması
 
 `lines` (id PK = sitenin sayısal ID'si; code benzersiz değil, iki yön ayrı satır), `stops` (5 haneli kod), `line_stops` (sıralı), `line_shapes` (GeoJSON'dan [lat,lng], 5 hane), `departures` (line_id, day_type, time, has_footnote), `tariffs` (mode, tier, label, full, reduced), `transfer_rules` (key/value), `tram_headways`, `tram_stations` (panelden girilir), `settings` (`data_version`, `last_import`, `data_date` = bundle'ın `generatedAt`'i; footer'daki "Veri tarihi").
+
+Panel içeriği (`0002_content.sql`): `announcements` (title, summary, body düz metin, `image_key` R2'de, `line_code` koda bağlı (yeniden import'ta bağ kopmasın diye FK değil), `published`, `published_at` ISO/UTC; gelecek tarih = zamanlanmış), `faq` (seq, question, answer). Bu tablolar katalog önbelleğine girmez, yazmaları `data_version`'ı artırmaz; bundle import'u onlara dokunmaz, yedek/geri yükleme kapsar. SSS cevaplarına ücret tutarı yazılmaz.
 
 D1 sınırları: ifade başına 100 bağlı parametre ve 100 KB SQL; `batch()` tek sorgu sayılır ve transaction'dır. Importer bunlara göre parçalar.
 
@@ -144,6 +151,7 @@ D1 sınırları: ifade başına 100 bağlı parametre ve 100 KB SQL; `batch()` t
 | `get_next_departures` | İstanbul saatine göre sıradaki seferler (`line: "tramvay"` sıklık verir). Opsiyonel `at`, `day`. |
 | `calculate_fare` | Yolculuk planı için toplam ücret, adım adım ve hangi kuralın uygulandığıyla. |
 | `get_fare_tariff` | Genel tarife ve aktarma kuralı. |
+| `get_announcements` | Yayındaki duyurular, opsiyonel `line` filtresiyle; her biri tam URL'siyle. |
 
 Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını anlatır. Hatalar: girdi hatası/bulunamadı → anlamlı mesaj, diğerleri → genel mesaj.
 
@@ -152,34 +160,36 @@ Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını an
 - `GET /api/lines?q=` · `GET /api/lines/:id` · `GET /api/lines/:id/departures?day=&at=&limit=`
 - `GET /api/next`: tüm hatların sıradaki seferi (bugün, yoksa yarının ilki), tek D1 batch'i, `no-store`. Liste ekranı için.
 - `GET /api/tram/departures` · `GET /api/tram` (gün bazlı sıklık, istasyonlar, kademe ücretleri) · `GET /api/stops?q=` · `GET /api/fares` · `POST /api/fare/calculate`
+- `GET /api/announcements?line=&limit=` · `GET /api/announcements/:id` · `GET /api/faq` (`no-cache`: panel değişikliği hemen görünür)
 - `GET /api/health`: `dataVersion`, `dataDate`
-- `GET /pdf/:file` (R2'den, uzun süreli önbellek)
+- `GET /pdf/:file` (R2'den, uzun süreli önbellek) · `GET /img/images/announcements/:file` (kapak görseli, immutable; anahtar her yüklemede yenilenir)
 - `/api/admin/*` (Access): hat, durak sırası, sefer, tarife, aktarma kuralı, tramvay istasyonları, import, yedek/geri yükleme, analitik.
 - `/api/admin/stops` (Access): `GET ?q=&page=` (50'şer, hat sayısıyla), `GET /:code` (kullanan hatlarla), `POST` (5 haneli benzersiz kod, 409), `PUT /:code`, `DELETE /:code` (hatta ya da başlangıç/bitiş durağı olarak kullanılıyorsa 409 + hatlar).
+- `/api/admin/content` (Access): duyurular `GET/POST /announcements`, `GET/PUT/DELETE /announcements/:id`, `PUT/DELETE /announcements/:id/image` (multipart, JPEG/PNG/WebP, ≤ 1 MB; silmede R2 görseli de gider); SSS `GET /faq`, `PUT /faq` (tüm liste sırasıyla, tek batch).
 
 ## PWA ve çevrimdışı
 
-- Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları (`/…/departures`, `/api/next`) NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate.
-- `/admin`, `/api/admin`, `/mcp`, `/pdf` service worker dışında. Panel chunk'ları (`AdminApp-*`, `StopMap-*`) önbelleğe alınmaz; panele yeni lazy chunk eklenirse `globIgnores`'a da ekle.
+- Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları (`/…/departures`, `/api/next`), duyurular ve SSS NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate, `/img/` CacheFirst.
+- `/admin`, `/api/admin`, `/mcp`, `/pdf`, `/img` navigasyonu service worker dışında. Panel chunk'ları (`AdminApp-*`, `StopMap-*`) önbelleğe alınmaz; panele yeni lazy chunk eklenirse `globIgnores`'a da ekle.
 - Workbox `urlPattern` fonksiyonları `toString` ile sw.js'e kopyalanır: dışarıdaki yardımcılara başvuramaz, kendi içinde tam olmalı.
 - Bilinen sınır: çevrimdışıyken "sıradaki sefer" önbelleğe son yazılan andaki saate göredir. Arayüz referans saati ("saat X itibarıyla") gösterdiği için yanıltıcı değildir.
 
 ## UI/UX standartları
 
-Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `dataviz` (paleti `validate_palette.js` ile doğrula). Bitirdiğinde `web-design-guidelines` ile denetle, playwright-cli ile 375×812, 768×1024, 1280×800 ve 1920×1080 ekran görüntüsü al (açık + koyu).
+Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `dataviz` (paleti `validate_palette.js` ile doğrula). Bitirdiğinde `web-design-guidelines` ile denetle, playwright-cli ile 375×812, 768×1024, 1280×800 ve 1920×1080 ekran görüntüsü al (yalnızca açık tema).
 
-**Tasarım sistemi:** renkler yalnızca `tokens.css`'teki değişkenlerden gelir (Tailwind'in varsayılan paleti kapalı: `--color-*: initial`). Koyu tema `prefers-color-scheme` ile değişkenleri değiştirir; bileşenlerde `dark:` gerekmez. Rozetler: otobüs `bus`, tramvay `tram`, gece `night`, hepsinde beyaz yazı. Ortak sınıflar `@layer components`'ta (`btn`, `field`, `data-table`, `segmented`, `tool-btn`, `form-compact`), `input` ise `@utility` (başka kuralda `@apply` edilebilsin). `components/ui/` hiçbir sayfayı bilmez.
+**Tasarım sistemi:** renkler yalnızca `tokens.css`'teki değişkenlerden gelir (Tailwind'in varsayılan paleti kapalı: `--color-*: initial`). Tek tema: açık (`color-scheme: light`); koyu tema bilerek yok. Sarı vurgu (`accent`) yalnızca dolgu, üstündeki yazı `--on-accent` (koyu); metin rengi olarak yeşil `link`/`accent-ink` kullanılır. Rozetler: otobüs `bus`, tramvay `tram`, gece `night`, hepsinde beyaz yazı. Ortak sınıflar `@layer components`'ta (`btn`, `field`, `data-table`, `segmented`, `tool-btn`, `form-compact`), `input` ise `@utility` (başka kuralda `@apply` edilebilsin). `components/ui/` hiçbir sayfayı bilmez.
 
-**Düzen:** < 640px sade header + alt sekme çubuğu (Hatlar / Favoriler / Ücret); 640–1024 yatay menü, liste iki sütun; ≥ 1024 sticky header, içerik en fazla 1200px, `/`, `/hat/:id` ve `/tramvay` solda liste, sağda detay. Gidiş/dönüş aynı kodda tek satır (`groupDirections`), yön detayda sekmeyle seçilir. URL durumu: `?tur=` (filtre), `?gun=` (gün), yön yolun kendisi.
+**Düzen:** `/` arama odaklı ana sayfa (büyük arama + ilk 5 eşleşme, sık aranan hatlar, hızlı erişim, tramvayın şu anki sıklığı, favoriler, son 3 duyuru). < 640px sade header + alt sekme çubuğu (Ana sayfa / Hatlar / Ücret / Favoriler); 640–1024 yatay menü (Ana sayfa, Hatlar, Tramvay, Ücret hesapla, Duyurular), liste iki sütun; ≥ 1024 sticky header, içerik en fazla 1200px, `/hatlar`, `/hat/:id` ve `/tramvay` solda liste, sağda detay. Diğer sayfalar: `/duyurular`, `/duyurular/:id`, `/sefer-bilgilendirme`, `/sss`, `/hakkinda` (footer'da Ulaşım/Bilgi sütunları). Gidiş/dönüş aynı kodda tek satır (`groupDirections`), yön detayda sekmeyle seçilir. URL durumu: `?tur=` (filtre), `?q=` (ana sayfadan gelen arama), `?gun=` (gün), yön yolun kendisi.
 
 **Dil:** kurumsal, kısa, "siz" dili ("Hat veya durak arayın…", "Kaydedin").
 
 - Önce 360px. Dokunma hedefleri ≥ 44×44px. Güvenli alanlar dikkate alınır.
-- WCAG 2.2 AA: metin kontrastı ≥ 4.5:1 (koyu temada da; vurgu üstü metin `--on-accent`), görünür focus, semantik HTML önce.
-- `prefers-reduced-motion` ve `prefers-color-scheme` desteklenir.
+- WCAG 2.2 AA: metin kontrastı ≥ 4.5:1 (beyaz/#11845B 4.69, vurgu üstü metin `--on-accent` 8.87), görünür focus, semantik HTML önce.
+- `prefers-reduced-motion` desteklenir.
 - Her veri ekranının yükleniyor (skeleton), boş ve hata durumu var.
 - Metinler Türkçe, kısa. Saat, tarih, para `Intl` ile `tr-TR`. Karşılaştırmalarda `toLocaleLowerCase("tr-TR")`.
-- Lighthouse mobil hedefi ≥ 90 (son ölçüm, yeniden tasarımdan sonra: performans 95–100, erişilebilirlik/en iyi uygulamalar/SEO 100).
+- Lighthouse mobil hedefi ≥ 90 (son ölçüm, yeşil tema + ana sayfadan sonra: `/` 100/100/100/100, `/hatlar` 99/100/100/100, `/duyurular` 98/100/100/100).
 
 ## Komutlar
 
@@ -190,6 +200,7 @@ Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `da
 | Snapshot'ı yeniden parse et | `pnpm parse` |
 | Yerel D1 kurulumu | `pnpm db:migrate:local`, sonra dev açıkken `pnpm seed` |
 | Uzak D1 kurulumu | `pnpm db:migrate:remote`, sonra `pnpm seed:remote` |
+| Örnek duyurular + SSS | `node scripts/seed-content.js --local` (yerel) ya da `pnpm seed:content` (uzak); içeriği sıfırlar |
 | İkonları üret | `pnpm icons` (`public/icon.svg` → PNG'ler) |
 | Çevrimdışı smoke | `pnpm build && pnpm preview --port 4173`, sonra `pnpm smoke` |
 | Yayın | `pnpm deploy` (`cf deploy`); önce `cf deploy --dry-run` |
@@ -214,7 +225,7 @@ Yerelde Access secret'ları yokken panel yalnızca localhost'tan açılır (`dev
 1. Claude Desktop'ta MCP bağlı: "R4 sıradaki sefer ne zaman?" → doğru saat, İstanbul saatine göre.
 2. "Atakent'ten bir otobüse binip 40 dakika sonra tramvaya aktarma yaparsam öğrenci olarak kaç lira öderim?" → `calculate_fare` adım adım açıklar (R4 + tramvay 1-42: 18,50 + 4,50 fark = 23,00 TL).
 3. Telefonda PWA: aynı hat, aynı veri, uçak modunda bile açılıyor (`pnpm smoke`).
-4. (İsteğe bağlı) Panelde bir sefer saatini değiştir → halka açık sayfada ve MCP'de anında görünür.
+4. (İsteğe bağlı) Panelde bir sefer saatini değiştir ya da R4'e bağlı bir duyuru ekle → halka açık sayfada (ana sayfa, hat sayfası) ve MCP'de (`get_announcements`) anında görünür.
 
 Her değişiklikten sonra bu adımlar hâlâ çalışıyor olmalı.
 

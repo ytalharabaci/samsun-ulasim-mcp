@@ -7,6 +7,7 @@ import { SkeletonRows } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
 import { categoryFilter, FILTERS, groupDirections, groupNext, nextText, TRAM_GROUP } from "../lines.js";
 import { useAsync, useMinuteTick } from "../lib.js";
+import { headwayText } from "../tram.js";
 
 const MATCH_LABEL = { landmark: "Güzergâhta", stop: "Durak" };
 
@@ -18,7 +19,7 @@ function useFilter() {
 	});
 	const pick = (id) => {
 		setFilter(id);
-		if (location.pathname !== "/") return;
+		if (location.pathname !== "/hatlar") return;
 		const url = new URL(location.href);
 		id === "tumu" ? url.searchParams.delete("tur") : url.searchParams.set("tur", id);
 		history.replaceState(history.state, "", url);
@@ -31,7 +32,8 @@ function useFilter() {
  * @param {{ all: { data: any, error: Error | null }, selectedId: number | null, tram: boolean }} props
  */
 export default function LineList({ all, selectedId, tram }) {
-	const [q, setQ] = useState("");
+	// Ana sayfadaki aramadan gelinirse (?q=) arama dolu açılır
+	const [q, setQ] = useState(() => new URLSearchParams(location.search).get("q") ?? "");
 	const query = useDeferredValue(q.trim());
 	const [filter, setFilter] = useFilter();
 
@@ -55,10 +57,9 @@ export default function LineList({ all, selectedId, tram }) {
 	const tramStatus = () => {
 		const h = tramNow.data?.headway;
 		if (!h) return undefined;
-		if (!h.running) return { text: h.firstAt ? `İlk sefer ${h.firstAt}` : "Bugün sefer yok" };
-		const mins = h.segments.map((s) => s.minutes);
-		const [lo, hi] = [Math.min(...mins), Math.max(...mins)];
-		return { text: lo === hi ? `${lo} dakikada bir` : `${lo}–${hi} dakikada bir`, live: true };
+		const text = headwayText(h);
+		if (!text) return { text: h.firstAt ? `İlk sefer ${h.firstAt}` : "Bugün sefer yok" };
+		return { text, live: true };
 	};
 	const busStatus = (g) => {
 		if (!next.data) return undefined;

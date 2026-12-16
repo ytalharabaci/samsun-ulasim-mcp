@@ -7,6 +7,12 @@ import { TabBar } from "./components/ui/TabBar.jsx";
 import Browse from "./pages/Browse.jsx";
 import FareCalc from "./pages/FareCalc.jsx";
 import Favorites from "./pages/Favorites.jsx";
+import About from "./pages/About.jsx";
+import AnnouncementDetail from "./pages/AnnouncementDetail.jsx";
+import Announcements from "./pages/Announcements.jsx";
+import Documents from "./pages/Documents.jsx";
+import Faq from "./pages/Faq.jsx";
+import Home from "./pages/Home.jsx";
 
 // Yönetim paneli ayrı bir chunk: halka açık bundle panel kodunu taşımaz.
 const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
@@ -28,7 +34,7 @@ export default function App() {
 
 function PublicApp() {
 	const [path] = useLocation();
-	const [isHome] = useRoute("/");
+	const [isLines] = useRoute("/hatlar");
 	const [isLine, lineParams] = useRoute("/hat/:id");
 	const [isTram] = useRoute("/tramvay");
 
@@ -49,12 +55,18 @@ function PublicApp() {
 
 			<main id="icerik" tabIndex={-1} className="flex-1 focus:outline-none">
 				{/* Liste ve detay aynı bileşende: masaüstünde hat değişince liste (arama, filtre) korunur */}
-				{isHome || isLine || isTram ? (
+				{isLines || isLine || isTram ? (
 					<Browse lineId={isLine ? Number(lineParams.id) : null} tram={isTram} />
 				) : (
 					<Switch>
+						<Route path="/" component={Home} />
 						<Route path="/ucret" component={FareCalc} />
 						<Route path="/favoriler" component={Favorites} />
+						<Route path="/duyurular" component={Announcements} />
+						<Route path="/duyurular/:id" component={AnnouncementDetail} />
+						<Route path="/sefer-bilgilendirme" component={Documents} />
+						<Route path="/sss" component={Faq} />
+						<Route path="/hakkinda" component={About} />
 						<Route>
 							<NotFound />
 						</Route>
@@ -79,9 +91,13 @@ function NotFound() {
 				<p className="text-ink-2">
 					Aradığınız sayfa yok ya da taşınmış.{" "}
 					<Link href="/" className="link">
-						Hat listesine dönün
-					</Link>
-					.
+						Ana sayfaya
+					</Link>{" "}
+					ya da{" "}
+					<Link href="/hatlar" className="link">
+						hat listesine
+					</Link>{" "}
+					dönün.
 				</p>
 			</div>
 		</>

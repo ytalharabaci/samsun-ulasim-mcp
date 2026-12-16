@@ -91,3 +91,7 @@ export function useMediaQuery(query) {
 	}, [query]);
 	return matches;
 }
+
+const longDateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" });
+/** "16 Aralık 2026" */
+export const longDate = (iso) => longDateFmt.format(new Date(iso));

@@ -36,3 +36,13 @@ export function Notice({ tone = "info", children }) {
 		</p>
 	);
 }
+
+/** Form alanının altındaki hata metni; alan aria-describedby ile "<id>-hata"ya bağlanır. */
+export function FieldError({ id, message }) {
+	if (!message) return null;
+	return (
+		<p id={`${id}-hata`} className="text-sm font-semibold text-danger">
+			{message}
+		</p>
+	);
+}

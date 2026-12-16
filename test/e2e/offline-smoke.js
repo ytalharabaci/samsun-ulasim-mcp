@@ -17,6 +17,8 @@ async (page) => {
 	await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 	await page.goto(`${base}/hat/365`);
 	await page.locator(TIMES).first().waitFor();
+	await page.goto(`${base}/hatlar`);
+	await page.locator(ROWS).first().waitFor();
 	await page.waitForTimeout(1000);
 
 	// 2. Uçak modu
@@ -27,10 +29,14 @@ async (page) => {
 		const times = await page.locator(TIMES).count();
 		check(times > 0, "hat sayfasında sefer saati yok");
 
-		await page.goto(`${base}/`);
+		await page.goto(`${base}/hatlar`);
 		await page.locator(ROWS).first().waitFor({ timeout: 10_000 });
 		const rows = await page.locator(ROWS).count();
-		check(rows > 40, `ana sayfada ${rows} hat var`);
+		check(rows > 40, `hat listesinde ${rows} hat var`);
+
+		// Ana sayfa (uygulama kabuğu) çevrimdışı açılıyor ve arama alanı kullanılabilir
+		await page.goto(`${base}/`);
+		await page.locator("#ana-ara").waitFor({ timeout: 10_000 });
 
 		const adminOpened = await page.goto(`${base}/admin`).then(
 			() => true,
@@ -38,7 +44,7 @@ async (page) => {
 		);
 		check(!adminOpened, "yönetim paneli çevrimdışı önbellekten açıldı");
 
-		return `Çevrimdışı tamam: hat sayfasında ${times} sefer, ana sayfada ${rows} hat; panel önbellekte değil.`;
+		return `Çevrimdışı tamam: hat sayfasında ${times} sefer, hat listesinde ${rows} hat, ana sayfa açılıyor; panel önbellekte değil.`;
 	} finally {
 		await page.context().setOffline(false);
 	}

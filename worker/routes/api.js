@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { routePath } from "hono/route";
 import { track } from "../analytics.js";
 import { fareForPlan, findLines, findStops, InputError, lineDetail, NotFoundError, tariff } from "../services.js";
+import { getAnnouncement, listAnnouncements, listFaq } from "../content-services.js";
 import { departures, nextForAllLines, tramInfo } from "../timetable.js";
 
 const api = new Hono();
@@ -61,6 +62,23 @@ api.get("/next", async (c) => {
 api.get("/tram", async (c) => c.json(await tramInfo(c.env.DB)));
 
 api.get("/stops", async (c) => c.json({ results: await findStops(c.env.DB, c.req.query("q") ?? "") }));
+
+api.get("/announcements", async (c) => {
+	const { line, limit } = c.req.query();
+	// Panelde yapılan değişiklik hemen görünsün: tarayıcı her seferinde doğrular (çevrimdışı kopyayı SW tutar)
+	c.header("cache-control", "no-cache");
+	return c.json({ results: await listAnnouncements(c.env.DB, { line, limit }) });
+});
+
+api.get("/announcements/:id{\\d+}", async (c) => {
+	c.header("cache-control", "no-cache");
+	return c.json(await getAnnouncement(c.env.DB, Number(c.req.param("id"))));
+});
+
+api.get("/faq", async (c) => {
+	c.header("cache-control", "no-cache");
+	return c.json({ results: await listFaq(c.env.DB) });
+});
 
 api.get("/fares", async (c) => c.json(await tariff(c.env.DB)));
 
