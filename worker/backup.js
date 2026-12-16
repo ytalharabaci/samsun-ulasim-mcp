@@ -1,0 +1,94 @@
+// D1 ↔ R2 yedekleme. Yedek, parse çıktısıyla aynı "bundle" formatındadır (+ tramStations),
+// böylece geri yükleme de importBundle ile tek atomik batch olarak yapılır.
+
+export const BACKUP_PREFIX = "backups/";
+
+/**
+ * D1'in tamamını bundle formatında dışa aktarır.
+ * @param {D1Database} db
+ */
+export async function exportBundle(db) {
+	const [lines, stops, lineStops, shapes, departures, tariffs, rules, headways, stations] = await db.batch([
+		db.prepare("SELECT * FROM lines ORDER BY id"),
+		db.prepare("SELECT code, name, lat, lng FROM stops"),
+		db.prepare("SELECT line_id, stop_code FROM line_stops ORDER BY line_id, seq"),
+		db.prepare("SELECT line_id, coords FROM line_shapes"),
+		db.prepare("SELECT line_id, day_type, time, has_footnote FROM departures ORDER BY line_id, day_type, time"),
+		db.prepare("SELECT mode, tier, label, full, reduced FROM tariffs"),
+		db.prepare("SELECT key, value FROM transfer_rules"),
+		db.prepare("SELECT * FROM tram_headways"),
+		db.prepare("SELECT seq, name, lat, lng, zone FROM tram_stations ORDER BY seq"),
+	]);
+
+	const stopName = new Map(stops.results.map((s) => [s.code, s.name]));
+	const ref = (code) => (code ? { code, name: stopName.get(code) ?? "" } : null);
+	const byLine = (rows, pick) => {
+		const m = new Map();
+		for (const r of rows) {
+			if (!m.has(r.line_id)) m.set(r.line_id, []);
+			m.get(r.line_id).push(pick(r));
+		}
+		return m;
+	};
+	const stopCodes = byLine(lineStops.results, (r) => r.stop_code);
+	const shapeOf = new Map(shapes.results.map((s) => [s.line_id, JSON.parse(s.coords)]));
+
+	return {
+		generatedAt: new Date().toISOString(),
+		source: "d1-export",
+		lines: lines.results.map((l) => ({
+			id: l.id,
+			code: l.code,
+			name: l.name,
+			mode: l.mode,
+			category: l.category,
+			isNight: Boolean(l.is_night),
+			fareFull: l.fare_full,
+			fareReduced: l.fare_reduced,
+			startStop: ref(l.start_stop_code),
+			endStop: ref(l.end_stop_code),
+			landmarks: JSON.parse(l.landmarks),
+			pdfFile: l.pdf_key ? l.pdf_key.replace(/^pdfs\//, "") : null,
+			stopCodes: stopCodes.get(l.id) ?? [],
+			shape: shapeOf.get(l.id) ?? [],
+		})),
+		stops: stops.results,
+		departures: departures.results.map((d) => ({ lineId: d.line_id, dayType: d.day_type, time: d.time, hasFootnote: Boolean(d.has_footnote) })),
+		tariffs: tariffs.results,
+		transferRules: Object.fromEntries(rules.results.map((r) => [r.key, r.value])),
+		tramHeadways: headways.results.map((h) => ({
+			dayType: h.day_type,
+			fromTime: h.from_time,
+			toTime: h.to_time,
+			direction: h.direction,
+			segment: h.segment,
+			minutes: h.minutes,
+		})),
+		tramStations: stations.results,
+	};
+}
+
+/**
+ * Yedeği R2'ye yazar.
+ * @param {D1Database} db
+ * @param {R2Bucket} bucket
+ * @param {string} [by] yedeği alanın e-postası (metadata)
+ */
+export async function createBackup(db, bucket, by = "") {
+	const bundle = await exportBundle(db);
+	const key = `${BACKUP_PREFIX}${bundle.generatedAt.replace(/[:.]/g, "-")}.json`;
+	const body = JSON.stringify(bundle);
+	await bucket.put(key, body, {
+		httpMetadata: { contentType: "application/json" },
+		customMetadata: { by, lines: String(bundle.lines.length) },
+	});
+	return { key, size: body.length, lines: bundle.lines.length };
+}
+
+/** @param {R2Bucket} bucket */
+export async function listBackups(bucket) {
+	const { objects } = await bucket.list({ prefix: BACKUP_PREFIX, include: ["customMetadata"] });
+	return objects
+		.map((o) => ({ key: o.key, size: o.size, uploaded: o.uploaded.toISOString(), by: o.customMetadata?.by ?? "", lines: Number(o.customMetadata?.lines ?? 0) }))
+		.sort((a, b) => b.uploaded.localeCompare(a.uploaded));
+}

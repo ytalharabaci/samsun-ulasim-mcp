@@ -105,6 +105,19 @@ export async function importBundle(db, bundle) {
 			tramHeadways.map((h) => [h.dayType, h.fromTime, h.toTime, h.direction, h.segment, h.minutes]),
 		),
 
+		// Yedekten geri yüklemede tramvay istasyonları da gelir; parse çıktısında yoktur, o zaman dokunulmaz.
+		...(Array.isArray(bundle.tramStations)
+			? [
+					db.prepare("DELETE FROM tram_stations"),
+					...insertMany(
+						db,
+						"tram_stations",
+						["seq", "name", "lat", "lng", "zone"],
+						bundle.tramStations.map((s) => [s.seq, s.name, s.lat ?? null, s.lng ?? null, s.zone ?? null]),
+					),
+				]
+			: []),
+
 		bumpVersion(db),
 		db
 			.prepare("INSERT INTO settings (key, value) VALUES ('last_import', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
