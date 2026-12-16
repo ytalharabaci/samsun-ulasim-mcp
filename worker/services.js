@@ -1,17 +1,15 @@
 // REST API ve MCP'nin ortak iş mantığı. İki arayüz de yalnızca bu fonksiyonları çağırır.
-import { getCatalog, getSchedule, getShape } from "./db.js";
+import { getCatalog, getShape } from "./db.js";
 import { busFare, calculateFare, tramFare } from "./fare.js";
 import { searchLines, searchStops, trNormalize } from "./search.js";
-import { nextDepartures, resolveQueryTime, tramHeadwayAt } from "./time.js";
 
 export class NotFoundError extends Error {}
 export class InputError extends Error {}
 
 export const TRAM_REF = "tramvay";
-const DAY_LABEL = { hafta_ici: "Hafta içi", cumartesi: "Cumartesi", pazar: "Pazar" };
 
 /** Liste görünümü için kısa hat özeti */
-const summary = (l) => ({
+export const summary = (l) => ({
 	id: l.id,
 	code: l.code,
 	name: l.name,
@@ -100,43 +98,6 @@ export async function lineDetail(db, id, { shape = true } = {}) {
 }
 
 /**
- * Sıradaki seferler (İstanbul saati). Tramvay için sefer sıklığı döner.
- * @param {D1Database} db
- * @param {string | number} ref hat ID'si, hat kodu ya da "tramvay"
- * @param {{ at?: string, day?: any, limit?: number, now?: Date }} [opts]
- */
-export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
-	if (day && !DAY_LABEL[day]) throw new InputError("day: hafta_ici | cumartesi | pazar");
-	let clock;
-	try {
-		clock = resolveQueryTime({ at, day, now });
-	} catch (e) {
-		throw new InputError(e.message);
-	}
-	const when = { date: clock.date, time: clock.time, dayType: clock.dayType, dayLabel: DAY_LABEL[clock.dayType], timezone: "Europe/Istanbul" };
-	const catalog = await getCatalog(db);
-
-	if (trNormalize(String(ref)) === TRAM_REF) {
-		return { mode: "tramvay", when, headway: tramHeadwayAt(catalog.tramHeadways, clock) };
-	}
-
-	const lines = resolveLines(catalog, ref);
-	const directions = await Promise.all(
-		lines.map(async (line) => {
-			const schedule = await getSchedule(db, line.id);
-			return {
-				...summary(line),
-				from: catalog.stops.get(line.start_stop_code)?.name ?? null,
-				next: nextDepartures(schedule, clock, limit),
-				today: schedule[clock.dayType],
-				hasSchedule: Object.values(schedule).some((d) => d.length),
-			};
-		}),
-	);
-	return { mode: "otobus", when, directions };
-}
-
-/**
  * Yolculuk planının ücreti.
  * @param {D1Database} db
  * @param {{ passenger: "tam" | "indirimli", legs: { line?: string | number, tram?: "1-24" | "1-42" | "kampus", atMin: number }[] }} plan
@@ -185,3 +146,4 @@ export async function tariff(db) {
 		not: "Hatların kendi ücreti genel tarifeyi ezer. İndirimli = öğrenci/eğitim.",
 	};
 }
+

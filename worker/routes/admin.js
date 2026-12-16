@@ -4,40 +4,15 @@ import { requireAccess } from "../access.js";
 import { analyticsSummary } from "../analytics.js";
 import { BACKUP_PREFIX, createBackup, exportBundle, listBackups } from "../backup.js";
 import { invalidate } from "../db.js";
-import { bumpVersion, importBundle } from "../importer.js";
+import { importBundle } from "../importer.js";
 import { trNormalize } from "../search.js";
+import { body, HttpError, write } from "./admin-shared.js";
+import stops from "./admin-stops.js";
 
 const BUNDLE_KEY = "data/bundle.json";
 
 const admin = new Hono();
 admin.use("*", requireAccess);
-
-/** Gövdeyi şemaya göre doğrular; hatada 400. */
-async function body(c, schema) {
-	let raw;
-	try {
-		raw = await c.req.json();
-	} catch {
-		throw new HttpError(400, "Geçersiz JSON");
-	}
-	const r = schema.safeParse(raw);
-	if (!r.success) throw new HttpError(400, r.error.issues.map((i) => `${i.path.join(".") || "gövde"}: ${i.message}`).join("; "));
-	return r.data;
-}
-
-class HttpError extends Error {
-	constructor(status, message) {
-		super(message);
-		this.status = status;
-	}
-}
-
-/** Yazma batch'i: sonuna data_version artışı eklenir, isolate önbelleği düşer. */
-async function write(db, stmts) {
-	const results = await db.batch([...stmts, bumpVersion(db)]);
-	invalidate();
-	return results;
-}
 
 async function assertLine(db, id) {
 	if (!(await db.prepare("SELECT 1 FROM lines WHERE id = ?").bind(id).first())) throw new HttpError(404, "Hat bulunamadı");
@@ -162,15 +137,7 @@ admin.put("/lines/:id/departures/:day", async (c) => {
 	return c.json({ ok: true, count: unique.length });
 });
 
-// ---- Duraklar ---------------------------------------------------------------
-
-admin.put("/stops/:code", async (c) => {
-	const code = c.req.param("code");
-	const p = await body(c, z.object({ name: z.string().min(1).max(120), lat: z.number().min(40).max(43).nullable(), lng: z.number().min(34).max(38).nullable() }));
-	const db = c.env.DB;
-	await write(db, [db.prepare("UPDATE stops SET name = ?, name_norm = ?, lat = ?, lng = ? WHERE code = ?").bind(p.name, trNormalize(p.name), p.lat, p.lng, code)]);
-	return c.json({ ok: true });
-});
+admin.route("/stops", stops);
 
 // ---- Tarife ve aktarma kuralı ---------------------------------------------
 

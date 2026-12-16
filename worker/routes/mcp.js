@@ -2,7 +2,8 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { track } from "../analytics.js";
-import { departures, fareForPlan, findLines, InputError, lineDetail, NotFoundError, resolveLines, tariff } from "../services.js";
+import { fareForPlan, findLines, InputError, lineDetail, NotFoundError, resolveLines, tariff } from "../services.js";
+import { departures } from "../timetable.js";
 import { getCatalog } from "../db.js";
 
 const tl = (n) => `${Number(n).toFixed(2).replace(".", ",")} TL`;

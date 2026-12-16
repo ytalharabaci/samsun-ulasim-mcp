@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { routePath } from "hono/route";
 import { track } from "../analytics.js";
-import { departures, fareForPlan, findLines, findStops, InputError, lineDetail, NotFoundError, tariff } from "../services.js";
+import { fareForPlan, findLines, findStops, InputError, lineDetail, NotFoundError, tariff } from "../services.js";
+import { departures, nextForAllLines, tramInfo } from "../timetable.js";
 
 const api = new Hono();
 
@@ -50,6 +51,14 @@ api.get("/tram/departures", async (c) => {
 	c.header("cache-control", "no-store");
 	return c.json(await departures(c.env.DB, "tramvay", { at, day }));
 });
+
+// Liste ekranı: tüm hatların bugünkü sıradaki seferi, tek sorgu
+api.get("/next", async (c) => {
+	c.header("cache-control", "no-store");
+	return c.json(await nextForAllLines(c.env.DB));
+});
+
+api.get("/tram", async (c) => c.json(await tramInfo(c.env.DB)));
 
 api.get("/stops", async (c) => c.json({ results: await findStops(c.env.DB, c.req.query("q") ?? "") }));
 

@@ -122,6 +122,10 @@ export async function importBundle(db, bundle) {
 		db
 			.prepare("INSERT INTO settings (key, value) VALUES ('last_import', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
 			.bind(new Date().toISOString()),
+		// Verinin derlendiği an (footer'daki "Veri tarihi")
+		db
+			.prepare("INSERT INTO settings (key, value) VALUES ('data_date', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+			.bind(bundle.generatedAt ?? new Date().toISOString()),
 	];
 
 	await db.batch(stmts);

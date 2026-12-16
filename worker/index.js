@@ -6,8 +6,9 @@ import { handleMcp } from "./routes/mcp.js";
 const app = new Hono();
 
 app.get("/api/health", async (c) => {
-	const row = await c.env.DB.prepare("SELECT value FROM settings WHERE key = 'data_version'").first();
-	return c.json({ ok: true, dataVersion: Number(row?.value ?? 0) });
+	const { results } = await c.env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('data_version', 'data_date')").all();
+	const s = Object.fromEntries(results.map((r) => [r.key, r.value]));
+	return c.json({ ok: true, dataVersion: Number(s.data_version ?? 0), dataDate: s.data_date ?? null });
 });
 
 app.route("/api/admin", admin);
