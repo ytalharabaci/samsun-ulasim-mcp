@@ -1,0 +1,22 @@
+import { bindings, defineConfig } from "cf/config";
+
+import * as entrypoint from "./worker/index.js" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "samsun-ulasim",
+		entrypoint,
+		compatibilityDate: "2026-12-08",
+		observability: { enabled: true },
+		assets: {
+			notFoundHandling: "single-page-application",
+			// API, MCP ve PDF istekleri statik dosyalara düşmeden Worker'a gider.
+			runWorkerFirst: ["/api/*", "/mcp", "/mcp/*", "/pdf/*"],
+		},
+		env: {
+			DB: bindings.d1({ name: "samsun-ulasim" }),
+			FILES: bindings.r2({ name: "samsun-ulasim-files" }),
+			EVENTS: bindings.analyticsEngineDataset({ name: "samsun_ulasim_events" }),
+		},
+	},
+});

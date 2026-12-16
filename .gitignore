@@ -1,0 +1,22 @@
+# bağımlılıklar ve build
+node_modules/
+dist/
+*.local
+
+# Cloudflare
+.cloudflare/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+
+# ham snapshot (R2'de arşivlenir, git'e girmez)
+samulas/
+
+# editör / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.log
