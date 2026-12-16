@@ -16,12 +16,15 @@
     "db:migrate:remote": "cf d1 migrations apply 6d7567ee-ef78-4c64-9a74-3e6c542d1e42"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "^0.36.3",
     "hono": "^5.0.3",
     "jose": "^6.3.1",
     "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "wouter": "^3.13.0"
+    "wouter": "^3.13.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
