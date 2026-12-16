@@ -174,6 +174,15 @@ admin.put("/stops/:code", async (c) => {
 
 // ---- Tarife ve aktarma kuralı ---------------------------------------------
 
+admin.get("/tariffs", async (c) => {
+	const db = c.env.DB;
+	const [tariffs, rules] = await db.batch([
+		db.prepare("SELECT mode, tier, label, full, reduced FROM tariffs ORDER BY mode, tier"),
+		db.prepare("SELECT key, value FROM transfer_rules"),
+	]);
+	return c.json({ tariffs: tariffs.results, rules: Object.fromEntries(rules.results.map((r) => [r.key, r.value])) });
+});
+
 admin.put("/tariffs", async (c) => {
 	const { tariffs } = await body(
 		c,

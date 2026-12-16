@@ -14,6 +14,7 @@
 	--next-ink: #0b7a5e;
 	--next-soft: #e2f5ef;
 	--warn: #d9822b;
+	--on-accent: #ffffff; /* --sea ve --next üstündeki metin */
 
 	--cat-normal: #0b4f6c;
 	--cat-ring: #0f8a6d;
@@ -48,6 +49,7 @@
 		--next-ink: #4fdbb0;
 		--next-soft: #123a31;
 		--cat-gece: #5b62b0;
+		--on-accent: #0e1a22;
 	}
 }
 
@@ -75,7 +77,7 @@ select {
 	padding: 0.5rem 0.75rem;
 	border-radius: 8px;
 	background: var(--sea);
-	color: #fff;
+	color: var(--on-accent);
 	font-weight: 700;
 }
 .skip:focus-visible {
@@ -450,9 +452,9 @@ a.row:hover .row-title {
 	font-weight: 400;
 }
 .times li.is-next {
-	background: var(--next);
-	border-color: var(--next);
-	color: #fff;
+	background: var(--next-ink);
+	border-color: var(--next-ink);
+	color: var(--on-accent);
 }
 
 /* Güzergâh şeridi: sayfanın imzası */
@@ -605,7 +607,7 @@ a.row:hover .row-title {
 	border-radius: 8px;
 	border: 1px solid var(--sea);
 	background: var(--sea);
-	color: #fff;
+	color: var(--on-accent);
 	font-weight: 700;
 	cursor: pointer;
 	text-decoration: none;

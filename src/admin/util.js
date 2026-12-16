@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { useAsync } from "../lib.js";
+
+/** useAsync + elle yeniden yükleme (kaydettikten sonra). */
+export function useLoad(fn, deps = []) {
+	const [n, setN] = useState(0);
+	const state = useAsync(fn, [...deps, n]);
+	return { ...state, reload: () => setN((x) => x + 1) };
+}
+
+/** Kaydet/geri yükle gibi işlemler: meşgul durumu ve sonuç mesajı. */
+export function useAction() {
+	const [state, setState] = useState({ busy: false, message: null, error: null });
+	async function run(fn, okMessage) {
+		setState({ busy: true, message: null, error: null });
+		try {
+			const result = await fn();
+			setState({ busy: false, message: typeof okMessage === "function" ? okMessage(result) : okMessage, error: null });
+			return result;
+		} catch (e) {
+			setState({ busy: false, message: null, error: e.message });
+			return null;
+		}
+	}
+	return { ...state, run };
+}
+
+/** "34,50" ya da "34.50" → 34.5; boş → null; geçersiz → NaN */
+export function parseMoney(text) {
+	const s = String(text ?? "").trim();
+	if (!s) return null;
+	return Number(s.replace(",", "."));
+}
+
+export const moneyText = (n) => (n == null ? "" : String(n).replace(".", ","));
+
+/** Diziyi yerinde değil, kopyalayarak bir adım kaydırır. */
+export function move(list, index, delta) {
+	const to = index + delta;
+	if (to < 0 || to >= list.length) return list;
+	const next = [...list];
+	[next[index], next[to]] = [next[to], next[index]];
+	return next;
+}
+
+const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
+/** ISO ya da D1'in "YYYY-MM-DD HH:MM:SS" (UTC) biçimi → tr-TR, İstanbul saati */
+export function dateText(value) {
+	if (!value) return "—";
+	const iso = value.includes("T") ? value : `${value.replace(" ", "T")}Z`;
+	const d = new Date(iso);
+	return Number.isNaN(d.getTime()) ? value : dateFmt.format(d);
+}
+
+const sizeFmt = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+export const sizeText = (bytes) => (bytes >= 1e6 ? `${sizeFmt.format(bytes / 1e6)} MB` : `${sizeFmt.format(bytes / 1e3)} KB`);
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "06:25* 07:00, 7:40" → [{time, hasFootnote}] ve hatalı parçalar. */
+export function parseTimes(text) {
+	const times = [];
+	const invalid = [];
+	for (const raw of text.split(/[\s,;]+/).filter(Boolean)) {
+		const footnote = raw.endsWith("*");
+		const t = (footnote ? raw.slice(0, -1) : raw).replace(".", ":").padStart(5, "0");
+		if (TIME.test(t)) times.push({ time: t, hasFootnote: footnote });
+		else invalid.push(raw);
+	}
+	times.sort((a, b) => a.time.localeCompare(b.time));
+	return { times, invalid };
+}

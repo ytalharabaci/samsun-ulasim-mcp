@@ -1,12 +1,30 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
 import FareCalc from "./pages/FareCalc.jsx";
 import Home from "./pages/Home.jsx";
 import Line from "./pages/Line.jsx";
 
+// Yönetim paneli ayrı bir chunk: halka açık bundle panel kodunu taşımaz.
+const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
+
 const TITLES = { "/": "Samsun Ulaşım", "/ucret": "Ücret hesapla · Samsun Ulaşım" };
 
 export default function App() {
+	return (
+		<Switch>
+			<Route path="/admin" nest>
+				<Suspense fallback={<p className="notice">Panel yükleniyor…</p>}>
+					<AdminApp />
+				</Suspense>
+			</Route>
+			<Route>
+				<PublicApp />
+			</Route>
+		</Switch>
+	);
+}
+
+function PublicApp() {
 	const [path] = useLocation();
 
 	useEffect(() => {
