@@ -37,6 +37,12 @@ export function resolveLines(catalog, ref) {
 /** @param {D1Database} db @param {string} q */
 export async function findLines(db, q, limit = 20) {
 	const catalog = await getCatalog(db);
+	// Boş sorgu: tüm hatlar (ana sayfa listesi)
+	if (!trNormalize(q)) {
+		return catalog.lines
+			.map(summary)
+			.sort((a, b) => a.code.localeCompare(b.code, "tr", { numeric: true }) || a.id - b.id);
+	}
 	return searchLines(catalog, q, limit).map(({ line, match, matchedStop }) => ({
 		...summary(line),
 		match,
