@@ -14,8 +14,9 @@ export default function LineMap({ shape, stops }) {
 		}).addTo(map);
 
 		const css = getComputedStyle(document.documentElement);
-		const sea = css.getPropertyValue("--sea").trim() || "#0b4f6c";
-		const route = L.polyline(shape, { color: sea, weight: 5, opacity: 0.85 }).addTo(map);
+		const brand = css.getPropertyValue("--brand").trim() || "#133a63";
+		const surface = css.getPropertyValue("--surface").trim() || "#ffffff";
+		const route = L.polyline(shape, { color: brand, weight: 5, opacity: 0.85 }).addTo(map);
 
 		const last = stops.length - 1;
 		for (const s of stops) {
@@ -23,9 +24,9 @@ export default function LineMap({ shape, stops }) {
 			const terminal = s.seq === 0 || s.seq === last;
 			L.circleMarker([s.lat, s.lng], {
 				radius: terminal ? 7 : 3,
-				color: sea,
+				color: brand,
 				weight: terminal ? 2 : 1.5,
-				fillColor: terminal ? sea : "#fff",
+				fillColor: terminal ? brand : surface,
 				fillOpacity: 1,
 			})
 				.bindTooltip(s.name)
@@ -35,5 +36,5 @@ export default function LineMap({ shape, stops }) {
 		return () => map.remove();
 	}, [shape, stops]);
 
-	return <div ref={el} className="map" role="img" aria-label="Güzergâh haritası" />;
+	return <div ref={el} className="isolate h-72 w-full rounded-md border border-line sm:h-96" role="img" aria-label="Güzergâh haritası" />;
 }

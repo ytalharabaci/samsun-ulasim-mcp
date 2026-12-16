@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateText, move, parseMoney, parseTimes } from "../src/admin/util.js";
+import { dateText, isValidStopCode, move, parseCoord, parseMoney, parseTimes } from "../src/admin/util.js";
 
 describe("parseTimes", () => {
 	it("boşluk, virgül ve noktalı virgülle ayrılmış saatleri sıralar", () => {
@@ -47,5 +47,26 @@ describe("dateText", () => {
 	it("D1'in UTC zaman damgasını İstanbul saatine çevirir", () => {
 		expect(dateText("2026-12-16 18:30:00")).toContain("21:30");
 		expect(dateText(null)).toBe("—");
+	});
+});
+
+describe("isValidStopCode", () => {
+	it("tam 5 haneli rakamı kabul eder", () => {
+		expect(isValidStopCode("32582")).toBe(true);
+		expect(["3258", "325821", "32a82", "", " 32582"].map(isValidStopCode)).toEqual([false, false, false, false, false]);
+	});
+});
+
+describe("parseCoord", () => {
+	it("virgüllü ve noktalı ondalığı okur, boşu null sayar", () => {
+		expect(parseCoord("41,2867", "lat")).toEqual({ value: 41.2867, error: null });
+		expect(parseCoord(" 36.33 ", "lng")).toEqual({ value: 36.33, error: null });
+		expect(parseCoord("", "lat")).toEqual({ value: null, error: null });
+	});
+
+	it("sayı olmayanı ve Samsun dışını reddeder", () => {
+		expect(parseCoord("abc", "lat").error).toMatch(/sayı/);
+		expect(parseCoord("36.3", "lat").error).toMatch(/40/);
+		expect(parseCoord("41.2", "lng").error).toMatch(/34/);
 	});
 });

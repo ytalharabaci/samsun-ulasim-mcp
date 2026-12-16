@@ -9,17 +9,6 @@ export const DAYS = [
 	{ id: "pazar", label: "Pazar" },
 ];
 
-export const CATEGORY_LABEL = { normal: "Şehir hattı", ring: "Ring hattı", gece: "Gece hattı", ekspres: "Ekspres hat", ozel: "Özel hat" };
-
-/** "35 dk", "1 sa 20 dk" */
-export function inText(min) {
-	if (min <= 0) return "şimdi";
-	if (min < 60) return `${min} dk`;
-	const h = Math.floor(min / 60);
-	const m = min % 60;
-	return m ? `${h} sa ${m} dk` : `${h} sa`;
-}
-
 /** Promise'i state'e bağlar; deps değişince yeniden çalışır. */
 export function useAsync(fn, deps) {
 	const [state, setState] = useState({ loading: true, data: null, error: null });
@@ -58,12 +47,47 @@ export function useFavorites() {
 	const toggle = (line) => {
 		const next = favs.some((f) => f.id === line.id)
 			? favs.filter((f) => f.id !== line.id)
-			: [{ id: line.id, code: line.code, name: line.name, category: line.category }, ...favs].slice(0, 8);
+			: [{ id: line.id, code: line.code, name: line.name, category: line.category, isNight: line.isNight }, ...favs].slice(0, 12);
 		localStorage.setItem(FAV_KEY, JSON.stringify(next));
 		setFavs(next);
 	};
 	return { favs, isFav: (id) => favs.some((f) => f.id === id), toggle };
 }
 
-/** "R4 BARUTHANE - KALKANCA" → başlıktan kodu çıkarır (rozet zaten gösteriyor) */
-export const routeName = (line) => (line.code && line.name.startsWith(line.code) ? line.name.slice(line.code.length).trim() : line.name).replace(/^gece\s+\S+\s+/i, "");
+
+/** Dakikada bir artan sayaç: "şu an"a bağlı istekleri (sıradaki sefer) tazelemek için. */
+export function useMinuteTick() {
+	const [tick, setTick] = useState(0);
+	useEffect(() => {
+		const t = setInterval(() => setTick((n) => n + 1), 60_000);
+		return () => clearInterval(t);
+	}, []);
+	return tick;
+}
+
+/** Seçilen gün URL'de (?gun=) tutulur, bağlantı paylaşılabilir; null = bugün. */
+export function useDayParam() {
+	const [day, setDay] = useState(() => {
+		const g = new URLSearchParams(location.search).get("gun");
+		return DAYS.some((d) => d.id === g) ? g : null;
+	});
+	const pick = (d) => {
+		setDay(d);
+		const url = new URL(location.href);
+		d ? url.searchParams.set("gun", d) : url.searchParams.delete("gun");
+		history.replaceState(history.state, "", url);
+	};
+	return [day, pick];
+}
+
+/** CSS medya sorgusunu izler (ör. masaüstü düzeni). */
+export function useMediaQuery(query) {
+	const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+	useEffect(() => {
+		const mq = window.matchMedia(query);
+		const sync = () => setMatches(mq.matches);
+		mq.addEventListener("change", sync);
+		return () => mq.removeEventListener("change", sync);
+	}, [query]);
+	return matches;
+}

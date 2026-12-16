@@ -8,10 +8,10 @@ export default function Tariffs() {
 	const data = useLoad(() => adminApi.tariffs());
 	return (
 		<>
-			<h1>Tarife</h1>
-			<p className="hint">Hattın kendi ücreti varsa genel tarifeyi ezer. Ücret hesabı bu değerleri anında kullanır.</p>
+			<h1 className="text-2xl font-bold">Tarife</h1>
+			<p className="text-sm text-ink-2">Hattın kendi ücreti varsa genel tarifeyi ezer. Ücret hesabı bu değerleri anında kullanır.</p>
 			{data.loading && !data.data && <Loading />}
-			{data.error && <p className="notice error">{data.error.message}</p>}
+			{data.error && <p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink">{data.error.message}</p>}
 			{data.data && (
 				<>
 					<TariffTable initial={data.data.tariffs} onSaved={data.reload} />

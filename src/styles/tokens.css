@@ -1,0 +1,296 @@
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+@import "tailwindcss";
+
+/*
+ * Samsun Ulaşım tasarım sistemi.
+ * Renkler çalışma anı değişkenleri olarak tanımlanır ve koyu temada ayrı seçilmiş değerlerle değişir;
+ * Tailwind yalnızca bu değişkenlere bağlanır (@theme inline), varsayılan paleti taşımaz.
+ * Her metin/zemin çifti WCAG AA (≥ 4.5:1), iki temada da.
+ */
+:root {
+	color-scheme: light dark;
+
+	--bg: #f3f5f7;
+	--surface: #ffffff;
+	--surface-2: #f7f9fb;
+	--ink: #14202b;
+	--ink-2: #44525e;
+	--muted: #5a6875;
+	--line: #dbe1e6;
+	--line-strong: #8593a0; /* form kenarlığı: zemine karşı ≥ 3:1 */
+
+	/* Kurumsal lacivert: başlık bandı, birincil düğme, etkin sekme */
+	--brand: #133a63;
+	--on-brand: #ffffff;
+	--brand-soft: #e7eef6;
+	--link: #1b5596;
+
+	/* Tek vurgu: sıradaki sefer ve "şimdi" bilgisi */
+	--accent: #0b7c80;
+	--on-accent: #ffffff;
+	--accent-ink: #0a6e72;
+	--accent-soft: #e2f3f3;
+
+	--band: #133a63;
+	--band-ink: #ffffff;
+	--band-muted: #c3d3e6;
+
+	/* Rozetler: beyaz yazı */
+	--bus: #1d5fa6;
+	--tram: #b42318;
+	--night: #3a3d8c;
+
+	--danger: #b42318;
+	--danger-soft: #fdecea;
+	--ok: #1d7a46;
+	--ok-soft: #e5f4ec;
+
+	--focus: #1b5596;
+	--shadow-rgb: 16 32 48;
+
+	/* Panel grafiği: iki kanal (dataviz doğrulayıcısından geçti) */
+	--series-api: #257de0;
+	--series-mcp: #eb6814;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #0c1520;
+		--surface: #132030;
+		--surface-2: #172638;
+		--ink: #e6edf3;
+		--ink-2: #b6c3ce;
+		--muted: #93a3b0;
+		--line: #253446;
+		--line-strong: #5f748b;
+
+		--brand: #8dbbeb;
+		--on-brand: #0c1520;
+		--brand-soft: #18304a;
+		--link: #8dbbeb;
+
+		--accent: #3cc4bf;
+		--on-accent: #0c1520;
+		--accent-ink: #4fd1cb;
+		--accent-soft: #113a3c;
+
+		--band: #0f2a47;
+		--band-ink: #ffffff;
+		--band-muted: #a9bed6;
+
+		--bus: #2a6db8;
+		--tram: #c4321f;
+		--night: #4b4fa8;
+
+		--danger: #ff9b8f;
+		--danger-soft: #3a1a18;
+		--ok: #6fd39b;
+		--ok-soft: #12321f;
+
+		--focus: #8dbbeb;
+		--shadow-rgb: 0 0 0;
+
+		--series-api: #338ced;
+		--series-mcp: #e76624;
+	}
+}
+
+@theme inline {
+	--color-*: initial;
+	--color-white: #ffffff;
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-muted: var(--muted);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-brand: var(--brand);
+	--color-on-brand: var(--on-brand);
+	--color-brand-soft: var(--brand-soft);
+	--color-link: var(--link);
+	--color-accent: var(--accent);
+	--color-on-accent: var(--on-accent);
+	--color-accent-ink: var(--accent-ink);
+	--color-accent-soft: var(--accent-soft);
+	--color-band: var(--band);
+	--color-band-ink: var(--band-ink);
+	--color-band-muted: var(--band-muted);
+	--color-bus: var(--bus);
+	--color-tram: var(--tram);
+	--color-night: var(--night);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-ok: var(--ok);
+	--color-ok-soft: var(--ok-soft);
+	--color-series-api: var(--series-api);
+	--color-series-mcp: var(--series-mcp);
+
+	--shadow-sm: 0 1px 2px rgb(var(--shadow-rgb) / 0.06);
+	--shadow-md: 0 2px 4px rgb(var(--shadow-rgb) / 0.05), 0 8px 24px rgb(var(--shadow-rgb) / 0.07);
+}
+
+@theme {
+	--font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+
+	/* Tip ölçeği: 14 / 16 / 18 / 22 / 28 / 36 */
+	--text-sm: 0.875rem;
+	--text-sm--line-height: 1.45;
+	--text-base: 1rem;
+	--text-base--line-height: 1.55;
+	--text-lg: 1.125rem;
+	--text-lg--line-height: 1.45;
+	--text-xl: 1.375rem;
+	--text-xl--line-height: 1.3;
+	--text-2xl: 1.75rem;
+	--text-2xl--line-height: 1.2;
+	--text-3xl: 2.25rem;
+	--text-3xl--line-height: 1.1;
+
+	/* Küçük, ölçülü yarıçaplar: kurumsal, "uygulama kartı" değil */
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 10px;
+
+	--container-page: 75rem; /* 1200px */
+}
+
+@layer base {
+	html {
+		/* Masaüstünde sticky header odaklanan öğeyi ve çapaları örtmesin */
+		@apply lg:scroll-pt-24;
+		-webkit-text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+	}
+	body {
+		@apply bg-bg font-sans text-base text-ink antialiased;
+	}
+	a,
+	button,
+	input,
+	select,
+	textarea,
+	label {
+		touch-action: manipulation;
+	}
+	a {
+		@apply text-link underline-offset-2;
+	}
+	:focus-visible {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			transition-duration: 0.01ms !important;
+			scroll-behavior: auto !important;
+		}
+	}
+}
+
+/* Form girdisi: yardımcı sınıf olarak tanımlı ki .field içinde @apply ile kullanılabilsin */
+@utility input {
+	@apply block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-muted;
+}
+
+/* Halka açık arayüz ve panelin paylaştığı birkaç form/düğme sınıfı */
+@layer components {
+	.btn {
+		@apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-transparent px-4 text-base font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+	}
+	.btn-primary {
+		@apply bg-brand text-on-brand hover:opacity-90;
+	}
+	.btn-secondary {
+		@apply border-line-strong bg-surface text-ink hover:bg-surface-2;
+	}
+	.btn-danger {
+		@apply border-danger bg-surface text-danger hover:bg-danger-soft;
+	}
+	.btn-sm {
+		@apply min-h-9 px-3 text-sm;
+	}
+	.label {
+		@apply mb-1 block text-sm font-semibold text-ink-2;
+	}
+	.link {
+		@apply text-link underline underline-offset-2 hover:no-underline;
+	}
+
+	/* Etiket + denetim; altındaki girdi, seçim ve metin alanı aynı görünür */
+	.field {
+		@apply flex flex-col gap-1;
+	}
+	.field > label {
+		@apply text-sm font-semibold text-ink-2;
+	}
+	.field :is(input:not([type="checkbox"]), select, textarea) {
+		@apply input;
+	}
+	.field textarea {
+		@apply py-2;
+	}
+
+	/* Satır içi düzenlenen listeler ve tablolar için sıkı girdiler */
+	.form-compact :is(input:not([type="checkbox"]), select) {
+		@apply h-11 min-w-0 rounded-md border border-line-strong bg-surface px-2.5 text-ink;
+	}
+
+	/* Satır araç düğmesi (panel): kare, 44px dokunma hedefi */
+	.tool-btn {
+		@apply inline-grid h-11 min-w-11 place-items-center rounded-md border border-line bg-surface px-2 font-bold text-ink-2 enabled:hover:border-brand enabled:hover:text-brand disabled:opacity-35;
+	}
+	.tool-btn-danger {
+		@apply enabled:hover:border-danger enabled:hover:text-danger;
+	}
+
+	/* aria-pressed düğme grubu (panel); sekme değil, içerik paneli bağlamayan seçim */
+	.segmented {
+		@apply inline-flex max-w-full gap-0.5 overflow-x-auto rounded-md border border-line-strong bg-surface p-0.5;
+	}
+	.segmented > button {
+		@apply min-h-11 rounded-[5px] px-3 text-sm font-semibold text-ink-2 hover:bg-surface-2;
+	}
+	.segmented > button[aria-pressed="true"] {
+		@apply bg-brand text-on-brand;
+	}
+
+	/* Veri tablosu (panel) */
+	.data-table {
+		@apply w-full border-collapse text-sm;
+	}
+	.data-table :is(th, td) {
+		@apply border-b border-line px-3 py-2.5 text-left align-middle;
+	}
+	.data-table thead th {
+		@apply font-semibold whitespace-nowrap text-muted;
+	}
+	.data-table tbody th {
+		@apply font-semibold;
+	}
+	.data-table tbody tr:last-child > * {
+		@apply border-b-0;
+	}
+	.data-table tbody tr:hover {
+		@apply bg-surface-2;
+	}
+	.data-table :is(th, td).text-right {
+		@apply text-right;
+	}
+	.data-table-edit td {
+		@apply p-1.5;
+	}
+	.data-table-edit :is(input:not([type="checkbox"]), select) {
+		@apply w-full min-w-24;
+	}
+}

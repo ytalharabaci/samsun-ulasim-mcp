@@ -1,15 +1,25 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 // Workbox eşleştirici fonksiyonları toString ile sw.js'e kopyalanır:
 // dışarıdaki bir yardımcıya başvuramazlar, her biri kendi içinde tam olmalı.
-// Halka açık API (/api/admin hariç). Sefer yanıtları "şu an"a bağlı: önce ağ, yoksa son hâl.
+// Halka açık API (/api/admin hariç). Sefer yanıtları (/…/departures, /api/next) "şu an"a bağlı: önce ağ, yoksa son hâl.
 const publicTimeDependent = ({ url, sameOrigin, request }) =>
-	sameOrigin && request.method === "GET" && url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/admin") && url.pathname.endsWith("/departures");
+	sameOrigin &&
+	request.method === "GET" &&
+	url.pathname.startsWith("/api/") &&
+	!url.pathname.startsWith("/api/admin") &&
+	(url.pathname.endsWith("/departures") || url.pathname === "/api/next");
 const publicStatic = ({ url, sameOrigin, request }) =>
-	sameOrigin && request.method === "GET" && url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/admin") && !url.pathname.endsWith("/departures");
+	sameOrigin &&
+	request.method === "GET" &&
+	url.pathname.startsWith("/api/") &&
+	!url.pathname.startsWith("/api/admin") &&
+	!url.pathname.endsWith("/departures") &&
+	url.pathname !== "/api/next";
 
 /**
  * Cloudflare Web Analytics beacon'ı: yalnızca token verilmişse eklenir (çerezsiz, kişisel veri yok).
@@ -35,6 +45,7 @@ export default defineConfig(({ mode }) => ({
 	plugins: [
 		webAnalytics(loadEnv(mode, process.cwd(), "VITE_").VITE_CF_BEACON_TOKEN),
 		react(),
+		tailwindcss(),
 		cloudflare(),
 		VitePWA({
 			registerType: "autoUpdate",
@@ -46,8 +57,8 @@ export default defineConfig(({ mode }) => ({
 				lang: "tr",
 				start_url: "/",
 				display: "standalone",
-				background_color: "#f6f8f9",
-				theme_color: "#f6f8f9",
+				background_color: "#f3f5f7",
+				theme_color: "#ffffff",
 				icons: [
 					{ src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
 					{ src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
@@ -58,7 +69,7 @@ export default defineConfig(({ mode }) => ({
 			workbox: {
 				globPatterns: ["**/*.{js,css,html,woff2,png,svg,ico}"],
 				// Yönetim paneli çevrimdışı çalışmaz ve vatandaşın cihazına inmez.
-				globIgnores: ["**/AdminApp-*"],
+				globIgnores: ["**/AdminApp-*", "**/StopMap-*"],
 				navigateFallback: "/index.html",
 				navigateFallbackDenylist: [/^\/admin/, /^\/api\//, /^\/mcp/, /^\/pdf\//, /^\/cdn-cgi\//],
 				runtimeCaching: [

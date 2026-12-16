@@ -31,35 +31,35 @@ export default function TramStations() {
 
 	return (
 		<>
-			<h1>Tramvay istasyonları</h1>
-			<p className="hint">Kaynak sitede istasyon listesi yayımlanmıyor. İstasyonları hat boyunca sırayla gir. Adı boş satırlar kaydedilmez.</p>
+			<h1 className="text-2xl font-bold">Tramvay istasyonları</h1>
+			<p className="text-sm text-ink-2">Kaynak sitede istasyon listesi yayımlanmıyor. İstasyonları hat boyunca sırayla gir. Adı boş satırlar kaydedilmez.</p>
 			{data.loading && !rows && <Loading />}
-			{data.error && <p className="notice error">{data.error.message}</p>}
+			{data.error && <p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink">{data.error.message}</p>}
 			{rows && (
-				<form className="section" onSubmit={save}>
-					{rows.length === 0 && <p className="notice">Henüz istasyon yok. İlk istasyonu ekleyerek başla.</p>}
-					<ol className="adm-stations">
+				<form className="space-y-3" onSubmit={save}>
+					{rows.length === 0 && <p className="rounded-lg border border-line bg-surface-2 px-4 py-3 text-ink-2">Henüz istasyon yok. İlk istasyonu ekleyerek başla.</p>}
+					<ol className="divide-y divide-line [&>li]:flex [&>li]:items-center [&>li]:gap-3 [&>li]:py-1.5 form-compact [&>li]:flex-wrap [&_input]:flex-[1_1_7rem] [&_input:first-of-type]:flex-[3_1_12rem]">
 						{rows.map((r, i) => (
 							<li key={i}>
-								<span className="adm-seq">{i + 1}</span>
+								<span className="w-8 flex-none text-right text-muted tabular-nums">{i + 1}</span>
 								<input name={`istasyon-${i}`} aria-label={`${i + 1}. istasyon adı`} placeholder="İstasyon adı" value={r.name} onChange={set(i, "name")} autoComplete="off" />
 								<input name={`bolge-${i}`} aria-label="Bölge" placeholder="Bölge" value={r.zone} onChange={set(i, "zone")} autoComplete="off" />
 								<input name={`enlem-${i}`} aria-label="Enlem" placeholder="Enlem" inputMode="decimal" value={r.lat} onChange={set(i, "lat")} autoComplete="off" />
 								<input name={`boylam-${i}`} aria-label="Boylam" placeholder="Boylam" inputMode="decimal" value={r.lng} onChange={set(i, "lng")} autoComplete="off" />
-								<span className="adm-row-tools">
-									<button type="button" className="adm-tool" onClick={() => setRows(move(rows, i, -1))} disabled={i === 0} aria-label={`${r.name || "İstasyon"} yukarı`}>
+								<span className="ml-auto flex gap-1">
+									<button type="button" className="tool-btn" onClick={() => setRows(move(rows, i, -1))} disabled={i === 0} aria-label={`${r.name || "İstasyon"} yukarı`}>
 										↑
 									</button>
 									<button
 										type="button"
-										className="adm-tool"
+										className="tool-btn"
 										onClick={() => setRows(move(rows, i, 1))}
 										disabled={i === rows.length - 1}
 										aria-label={`${r.name || "İstasyon"} aşağı`}
 									>
 										↓
 									</button>
-									<button type="button" className="adm-tool danger" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={`${r.name || "İstasyon"} sil`}>
+									<button type="button" className="tool-btn tool-btn-danger" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={`${r.name || "İstasyon"} sil`}>
 										×
 									</button>
 								</span>
@@ -67,15 +67,15 @@ export default function TramStations() {
 						))}
 					</ol>
 					{problem && (
-						<p className="notice error" role="alert">
+						<p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink" role="alert">
 							{problem}
 						</p>
 					)}
-					<div className="adm-actions">
-						<button type="button" className="btn ghost" onClick={() => setRows([...rows, blank()])}>
+					<div className="flex flex-wrap items-center gap-3">
+						<button type="button" className="btn btn-secondary" onClick={() => setRows([...rows, blank()])}>
 							İstasyon ekle
 						</button>
-						<button type="submit" className="btn" disabled={action.busy}>
+						<button type="submit" className="btn btn-primary" disabled={action.busy}>
 							İstasyonları kaydet
 						</button>
 						<ActionStatus action={action} />

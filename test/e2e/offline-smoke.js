@@ -3,6 +3,9 @@
 // playwright-cli run-code ile çalışır: dosya tek bir async (page) => {...} ifadesidir.
 async (page) => {
 	const base = "http://localhost:4173";
+	// Sefer ızgarası ("59 sefer" etiketli liste) ve hat satırları (yönler birleştirilmiş, tramvay ayrı)
+	const TIMES = 'ul[aria-label$=" sefer"] li';
+	const ROWS = '#icerik a[href^="/hat/"]';
 	const check = (ok, message) => {
 		if (!ok) throw new Error(`Smoke test başarısız: ${message}`);
 	};
@@ -13,21 +16,21 @@ async (page) => {
 	await page.reload();
 	await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 	await page.goto(`${base}/hat/365`);
-	await page.locator(".times li").first().waitFor();
+	await page.locator(TIMES).first().waitFor();
 	await page.waitForTimeout(1000);
 
 	// 2. Uçak modu
 	await page.context().setOffline(true);
 	try {
 		await page.goto(`${base}/hat/365`);
-		await page.locator(".times li").first().waitFor({ timeout: 10_000 });
-		const times = await page.locator(".times li").count();
+		await page.locator(TIMES).first().waitFor({ timeout: 10_000 });
+		const times = await page.locator(TIMES).count();
 		check(times > 0, "hat sayfasında sefer saati yok");
 
 		await page.goto(`${base}/`);
-		await page.locator(".row").first().waitFor({ timeout: 10_000 });
-		const rows = await page.locator(".row").count();
-		check(rows > 50, `ana sayfada ${rows} hat var`);
+		await page.locator(ROWS).first().waitFor({ timeout: 10_000 });
+		const rows = await page.locator(ROWS).count();
+		check(rows > 40, `ana sayfada ${rows} hat var`);
 
 		const adminOpened = await page.goto(`${base}/admin`).then(
 			() => true,

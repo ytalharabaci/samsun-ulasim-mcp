@@ -31,13 +31,13 @@ export default function RulesForm({ initial, onSaved }) {
 	}
 
 	return (
-		<form className="section" onSubmit={save} aria-labelledby="aktarma">
-			<h2 id="aktarma">Aktarma kuralı</h2>
-			<p className="hint">
+		<form className="space-y-3" onSubmit={save} aria-labelledby="aktarma">
+			<h2 className="text-lg font-bold" id="aktarma">Aktarma kuralı</h2>
+			<p className="text-sm text-ink-2">
 				İlk binişten sonraki {form.free_window_min || "…"} dakika içinde ilk {form.free_transfer_count || "…"} aktarma ücretsizdir
 				{form.charge_difference ? ", daha pahalı hatta geçilirse fark alınır" : ""}. Diğer aktarmalar {form.paid_transfer_fee || "…"} TL.
 			</p>
-			<div className="adm-grid">
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] items-end gap-4">
 				<div className="field">
 					<label htmlFor="pencere">Ücretsiz aktarma süresi (dk)</label>
 					<input id="pencere" name="pencere" type="number" min={0} max={600} value={form.free_window_min} onChange={set("free_window_min")} />
@@ -50,18 +50,18 @@ export default function RulesForm({ initial, onSaved }) {
 					<label htmlFor="ucret">Ücretli aktarma (TL)</label>
 					<input id="ucret" name="ucret" inputMode="decimal" value={form.paid_transfer_fee} onChange={set("paid_transfer_fee")} autoComplete="off" />
 				</div>
-				<label className="adm-check">
+				<label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold [&>input]:size-5 [&>input]:accent-brand">
 					<input type="checkbox" name="fark" checked={form.charge_difference} onChange={set("charge_difference")} />
 					Pahalı hatta geçince fark al
 				</label>
 			</div>
 			{problem && (
-				<p className="notice error" role="alert">
+				<p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink" role="alert">
 					{problem}
 				</p>
 			)}
-			<div className="adm-actions">
-				<button type="submit" className="btn" disabled={action.busy}>
+			<div className="flex flex-wrap items-center gap-3">
+				<button type="submit" className="btn btn-primary" disabled={action.busy}>
 					Kuralı kaydet
 				</button>
 				<ActionStatus action={action} />

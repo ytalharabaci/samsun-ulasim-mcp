@@ -34,14 +34,14 @@ export default function Overview() {
 
 	return (
 		<>
-			<h1>Durum</h1>
+			<h1 className="text-2xl font-bold">Durum</h1>
 
-			<section className="section" aria-labelledby="veri">
-				<h2 id="veri">Veri</h2>
+			<section className="space-y-3" aria-labelledby="veri">
+				<h2 className="text-lg font-bold" id="veri">Veri</h2>
 				{status.loading && !status.data && <Loading />}
-				{status.error && <p className="notice error">{status.error.message}</p>}
+				{status.error && <p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink">{status.error.message}</p>}
 				{status.data && (
-					<dl className="facts">
+					<dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 [&>dd]:font-semibold [&>dd]:tabular-nums [&>dt]:text-ink-2">
 						<dt>Hat</dt>
 						<dd>{count.format(status.data.lines)}</dd>
 						<dt>Durak</dt>
@@ -58,41 +58,41 @@ export default function Overview() {
 				)}
 			</section>
 
-			<section className="section" aria-labelledby="ice-aktar">
-				<h2 id="ice-aktar">Kaynaktan yeniden yükle</h2>
-				<p className="hint">
-					R2'deki <code>data/bundle.json</code> ilk parse çıktısıdır.{" "}
+			<section className="space-y-3" aria-labelledby="ice-aktar">
+				<h2 className="text-lg font-bold" id="ice-aktar">Kaynaktan yeniden yükle</h2>
+				<p className="text-sm text-ink-2">
+					R2'deki <code className="rounded-sm bg-brand-soft px-1 text-[0.9em]">data/bundle.json</code> ilk parse çıktısıdır.{" "}
 					{bundle.data &&
 						(bundle.data.missing ? "Henüz R2'ye yüklenmemiş." : `${sizeText(bundle.data.size)}, ${dateText(bundle.data.uploaded)} tarihinde yüklendi.`)}
 				</p>
-				<div className="adm-actions">
-					<button type="button" className="btn ghost" onClick={importFromR2} disabled={action.busy || bundle.data?.missing}>
+				<div className="flex flex-wrap items-center gap-3">
+					<button type="button" className="btn btn-secondary" onClick={importFromR2} disabled={action.busy || bundle.data?.missing}>
 						R2'den içe aktar
 					</button>
 				</div>
 			</section>
 
-			<section className="section" aria-labelledby="yedekler">
-				<h2 id="yedekler">Yedekler</h2>
-				<div className="adm-actions">
-					<button type="button" className="btn" onClick={backup} disabled={action.busy}>
+			<section className="space-y-3" aria-labelledby="yedekler">
+				<h2 className="text-lg font-bold" id="yedekler">Yedekler</h2>
+				<div className="flex flex-wrap items-center gap-3">
+					<button type="button" className="btn btn-primary" onClick={backup} disabled={action.busy}>
 						Şimdi yedekle
 					</button>
-					<a className="btn ghost" href={EXPORT_URL} download>
+					<a className="btn btn-secondary" href={EXPORT_URL} download>
 						JSON olarak indir
 					</a>
 				</div>
 				<ActionStatus action={action} />
-				{backups.error && <p className="notice error">{backups.error.message}</p>}
-				{backups.data?.results.length === 0 && <p className="notice">Henüz yedek yok. İlk yedeği yukarıdan al.</p>}
+				{backups.error && <p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink">{backups.error.message}</p>}
+				{backups.data?.results.length === 0 && <p className="rounded-lg border border-line bg-surface-2 px-4 py-3 text-ink-2">Henüz yedek yok. İlk yedeği yukarıdan al.</p>}
 				{backups.data?.results.length > 0 && (
-					<div className="adm-table-wrap">
-						<table className="adm-table">
+					<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+						<table className="data-table">
 							<thead>
 								<tr>
 									<th scope="col">Tarih</th>
 									<th scope="col">Alan</th>
-									<th scope="col" className="num">
+									<th scope="col" className="text-right whitespace-nowrap tabular-nums">
 										Boyut
 									</th>
 									<th scope="col">
@@ -104,10 +104,10 @@ export default function Overview() {
 								{backups.data.results.map((b) => (
 									<tr key={b.key}>
 										<td>{dateText(b.uploaded)}</td>
-										<td className="truncate">{b.by || "—"}</td>
-										<td className="num">{sizeText(b.size)}</td>
-										<td className="end">
-											<button type="button" className="link-btn" onClick={() => restore(b)} disabled={action.busy}>
+										<td className="max-w-64 truncate">{b.by || "—"}</td>
+										<td className="text-right whitespace-nowrap tabular-nums">{sizeText(b.size)}</td>
+										<td className="text-right">
+											<button type="button" className="link min-h-11 font-semibold disabled:opacity-50" onClick={() => restore(b)} disabled={action.busy}>
 												Geri yükle
 											</button>
 										</td>

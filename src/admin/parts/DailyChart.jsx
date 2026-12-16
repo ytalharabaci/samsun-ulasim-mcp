@@ -1,6 +1,6 @@
 const CHANNELS = [
-	{ id: "api", label: "REST API" },
-	{ id: "mcp", label: "MCP" },
+	{ id: "api", label: "REST API", swatch: "bg-series-api" },
+	{ id: "mcp", label: "MCP", swatch: "bg-series-mcp" },
 ];
 
 const H = 160; // çizim alanı yüksekliği (px, viewBox birimi)
@@ -22,19 +22,19 @@ export default function DailyChart({ rows }) {
 	const y = (v) => (v / max) * H;
 
 	return (
-		<figure className="adm-chart">
-			<ul className="adm-legend" aria-label="Açıklama">
+		<figure className="grid gap-3">
+			<ul className="flex gap-5 text-sm text-ink-2 [&>li]:flex [&>li]:items-center [&>li]:gap-1.5" aria-label="Açıklama">
 				{CHANNELS.map((c) => (
 					<li key={c.id}>
-						<span className={`adm-swatch s-${c.id}`} aria-hidden="true" />
+						<span className={`size-3 rounded-[3px] ${c.swatch}`} aria-hidden="true" />
 						{c.label}
 					</li>
 				))}
 			</ul>
-			<div className="adm-chart-scroll">
+			<div className="overflow-x-auto">
 				<svg viewBox={`${-PAD} 0 ${width + 2 * PAD} ${H + 22}`} width={width + 2 * PAD} height={H + 22} role="img" aria-label="Günlük çağrı sayısı, kanala göre">
-					<line x1="0" x2={width} y1={H + 0.5} y2={H + 0.5} className="adm-axis" />
-					<text x={-PAD} y="10" className="adm-tick">
+					<line x1="0" x2={width} y1={H + 0.5} y2={H + 0.5} className="stroke-line" />
+					<text x={-PAD} y="10" className="fill-muted text-[11px] tabular-nums">
 						{num.format(max)}
 					</text>
 					{rows.map((r, i) => {
@@ -43,14 +43,14 @@ export default function DailyChart({ rows }) {
 						const hMcp = y(r.mcp);
 						const gap = hApi && hMcp ? GAP : 0;
 						return (
-							<g key={r.day}>
+							<g key={r.day} className="group">
 								<title>{`${r.label}: REST API ${num.format(r.api)}, MCP ${num.format(r.mcp)}`}</title>
 								{/* Hover hedefi işaretten büyük: tüm sütun */}
-								<rect x={i * step} y="0" width={step} height={H} className="adm-hit" />
-								{hApi > 0 && <Segment x={x} w={bar} y={H - hApi} h={hApi} cls="s-api" top={!hMcp} />}
-								{hMcp > 0 && <Segment x={x} w={bar} y={H - hApi - gap - hMcp} h={hMcp} cls="s-mcp" top />}
+								<rect x={i * step} y="0" width={step} height={H} className="fill-transparent group-hover:fill-brand-soft" />
+								{hApi > 0 && <Segment x={x} w={bar} y={H - hApi} h={hApi} cls="fill-series-api" top={!hMcp} />}
+								{hMcp > 0 && <Segment x={x} w={bar} y={H - hApi - gap - hMcp} h={hMcp} cls="fill-series-mcp" top />}
 								{i % labelEvery === 0 && (
-									<text x={i * step + step / 2} y={H + 16} textAnchor="middle" className="adm-tick">
+									<text x={i * step + step / 2} y={H + 16} textAnchor="middle" className="fill-muted text-[11px] tabular-nums">
 										{r.label}
 									</text>
 								)}
@@ -59,16 +59,16 @@ export default function DailyChart({ rows }) {
 					})}
 				</svg>
 			</div>
-			<details className="adm-table-view">
+			<details className="[&>summary]:flex [&>summary]:min-h-11 [&>summary]:cursor-pointer [&>summary]:items-center [&>summary]:font-semibold [&>summary]:text-link">
 				<summary>Tablo olarak göster</summary>
-				<table className="adm-table">
+				<table className="data-table">
 					<thead>
 						<tr>
 							<th scope="col">Gün</th>
-							<th scope="col" className="num">
+							<th scope="col" className="text-right whitespace-nowrap tabular-nums">
 								REST API
 							</th>
-							<th scope="col" className="num">
+							<th scope="col" className="text-right whitespace-nowrap tabular-nums">
 								MCP
 							</th>
 						</tr>
@@ -77,8 +77,8 @@ export default function DailyChart({ rows }) {
 						{rows.map((r) => (
 							<tr key={r.day}>
 								<th scope="row">{r.label}</th>
-								<td className="num">{num.format(r.api)}</td>
-								<td className="num">{num.format(r.mcp)}</td>
+								<td className="text-right whitespace-nowrap tabular-nums">{num.format(r.api)}</td>
+								<td className="text-right whitespace-nowrap tabular-nums">{num.format(r.mcp)}</td>
 							</tr>
 						))}
 					</tbody>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAsync } from "../lib.js";
 
 /** useAsync + elle yeniden yükleme (kaydettikten sonra). */
@@ -6,6 +6,16 @@ export function useLoad(fn, deps = []) {
 	const [n, setN] = useState(0);
 	const state = useAsync(fn, [...deps, n]);
 	return { ...state, reload: () => setN((x) => x + 1) };
+}
+
+/** Kaydedilmemiş değişiklik varken sekme kapanır ya da sayfa yenilenirse tarayıcı uyarır. */
+export function useUnsavedWarning(dirty) {
+	useEffect(() => {
+		if (!dirty) return;
+		const warn = (e) => e.preventDefault();
+		window.addEventListener("beforeunload", warn);
+		return () => window.removeEventListener("beforeunload", warn);
+	}, [dirty]);
 }
 
 /** Kaydet/geri yükle gibi işlemler: meşgul durumu ve sonuç mesajı. */
@@ -69,4 +79,24 @@ export function parseTimes(text) {
 	}
 	times.sort((a, b) => a.time.localeCompare(b.time));
 	return { times, invalid };
+}
+
+/** Durak kodu: 5 haneli rakam. */
+export const isValidStopCode = (code) => /^\d{5}$/.test(code);
+
+// Sunucudaki doğrulamayla aynı kaba Samsun kutusu (worker/routes/admin-stops.js)
+const COORD_RANGE = { lat: [40, 43, "Enlem"], lng: [34, 38, "Boylam"] };
+
+/**
+ * Enlem/boylam alanı: "41,2867" ya da "41.2867". Boş = konum yok (null).
+ * @param {string} text @param {"lat" | "lng"} axis
+ */
+export function parseCoord(text, axis) {
+	const s = String(text ?? "").trim();
+	if (!s) return { value: null, error: null };
+	const value = Number(s.replace(",", "."));
+	const [min, max, label] = COORD_RANGE[axis];
+	if (!Number.isFinite(value)) return { value: null, error: `${label} bir sayı olmalı.` };
+	if (value < min || value > max) return { value: null, error: `${label} ${min} ile ${max} arasında olmalı.` };
+	return { value, error: null };
 }

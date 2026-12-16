@@ -31,6 +31,9 @@ export const api = {
 	line: (id) => request(`/api/lines/${id}`),
 	departures: (id, { day, at, limit } = {}) => request(`/api/lines/${id}/departures${qs({ day, at, limit })}`, { cache: false }),
 	tram: () => request("/api/tram/departures", { cache: false }),
+	tramInfo: () => request("/api/tram"),
+	next: () => request("/api/next", { cache: false }),
+	health: () => request("/api/health"),
 	fares: () => request("/api/fares"),
 	calculate: (plan) => request("/api/fare/calculate", { method: "POST", body: plan }),
 };

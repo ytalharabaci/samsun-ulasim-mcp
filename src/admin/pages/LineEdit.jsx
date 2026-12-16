@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
-import { LineBadge } from "../../components.jsx";
+import { LineBadge } from "../../components/ui/LineBadge.jsx";
 import { adminApi } from "../api.js";
 import DeparturesEditor from "../parts/DeparturesEditor.jsx";
 import LineForm from "../parts/LineForm.jsx";
@@ -23,14 +23,14 @@ export default function LineEdit({ id }) {
 				<Link href="/hatlar">Tüm hatlar</Link>
 			</p>
 			{line.loading && !l && <Loading />}
-			{line.error && <p className="notice error">{line.error.message}</p>}
+			{line.error && <p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink">{line.error.message}</p>}
 			{l && (
 				<>
-					<header className="adm-line-head">
-						<LineBadge line={l} large />
+					<header className="flex items-start gap-4">
+						<LineBadge item={l} size="lg" />
 						<div>
-							<h1>{l.name}</h1>
-							<p className="hint">
+							<h1 className="text-2xl font-bold">{l.name}</h1>
+							<p className="text-sm text-ink-2">
 								Hat numarası {l.id}.{" "}
 								<a href={`/hat/${l.id}`} target="_blank" rel="noreferrer">
 									Halka açık sayfada aç

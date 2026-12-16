@@ -11,6 +11,7 @@ async function request(path, { method = "GET", body } = {}) {
 	if (!res.ok) {
 		const error = new Error(data.error || `İstek başarısız (${res.status})`);
 		error.status = res.status;
+		error.data = data; // ör. 409'da durağı kullanan hatlar
 		throw error;
 	}
 	return data;
@@ -29,7 +30,11 @@ export const adminApi = {
 	saveLine: (id, patch) => put(`/lines/${id}`, patch),
 	saveStops: (id, stopCodes) => put(`/lines/${id}/stops`, { stopCodes }),
 	saveDepartures: (id, day, times) => put(`/lines/${id}/departures/${day}`, { times }),
+	stops: (q, page) => admin(`/stops?${new URLSearchParams({ q, page })}`),
+	stop: (code) => admin(`/stops/${encodeURIComponent(code)}`),
+	createStop: (stop) => post("/stops", stop),
 	saveStop: (code, stop) => put(`/stops/${encodeURIComponent(code)}`, stop),
+	deleteStop: (code) => admin(`/stops/${encodeURIComponent(code)}`, { method: "DELETE" }),
 	searchStops: (q) => request(`/api/stops?q=${encodeURIComponent(q)}`),
 
 	tariffs: () => admin("/tariffs"),

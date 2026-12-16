@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CATEGORY_LABEL } from "../../lib.js";
+import { CATEGORY_LABEL } from "../../lines.js";
 import { adminApi } from "../api.js";
 import { ActionStatus } from "../ui.jsx";
 import { moneyText, parseMoney, useAction } from "../util.js";
@@ -44,14 +44,14 @@ export default function LineForm({ line, onSaved }) {
 	}
 
 	return (
-		<form className="section adm-form" onSubmit={save} aria-labelledby="bilgiler">
-			<h2 id="bilgiler">Hat bilgileri</h2>
-			<div className="adm-grid">
+		<form className="space-y-4 rounded-lg border border-line bg-surface p-4 shadow-sm sm:p-5" onSubmit={save} aria-labelledby="bilgiler">
+			<h2 className="text-lg font-bold" id="bilgiler">Hat bilgileri</h2>
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] items-end gap-4">
 				<div className="field">
 					<label htmlFor="kod">Kod</label>
 					<input id="kod" name="kod" value={form.code} onChange={set("code")} maxLength={12} autoComplete="off" spellCheck={false} />
 				</div>
-				<div className="field adm-span-2">
+				<div className="field sm:col-span-2">
 					<label htmlFor="ad">Ad</label>
 					<input id="ad" name="ad" value={form.name} onChange={set("name")} required maxLength={200} autoComplete="off" />
 				</div>
@@ -89,23 +89,23 @@ export default function LineForm({ line, onSaved }) {
 					<label htmlFor="bitis">Bitiş durak kodu</label>
 					<input id="bitis" name="bitis" value={form.end_stop_code} onChange={set("end_stop_code")} inputMode="numeric" autoComplete="off" />
 				</div>
-				<label className="adm-check">
+				<label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold [&>input]:size-5 [&>input]:accent-brand">
 					<input type="checkbox" name="gece" checked={form.is_night} onChange={set("is_night")} />
 					Gece hattı
 				</label>
-				<div className="field adm-span-all">
+				<div className="field col-span-full">
 					<label htmlFor="lokasyonlar">Önemli lokasyonlar (her satıra bir tane)</label>
 					<textarea id="lokasyonlar" name="lokasyonlar" rows={4} value={form.landmarks} onChange={set("landmarks")} />
 				</div>
 			</div>
-			<p className="hint">Ücretleri boş bırakırsan hat, türünün genel tarifesini kullanır.</p>
+			<p className="text-sm text-ink-2">Ücretleri boş bırakırsan hat, türünün genel tarifesini kullanır.</p>
 			{problem && (
-				<p className="notice error" role="alert">
+				<p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink" role="alert">
 					{problem}
 				</p>
 			)}
-			<div className="adm-actions">
-				<button type="submit" className="btn" disabled={action.busy}>
+			<div className="flex flex-wrap items-center gap-3">
+				<button type="submit" className="btn btn-primary" disabled={action.busy}>
 					Bilgileri kaydet
 				</button>
 				<ActionStatus action={action} />

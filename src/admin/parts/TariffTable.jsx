@@ -23,10 +23,10 @@ export default function TariffTable({ initial, onSaved }) {
 	}
 
 	return (
-		<form className="section" onSubmit={save} aria-labelledby="genel-tarife">
-			<h2 id="genel-tarife">Genel tarife</h2>
-			<div className="adm-table-wrap">
-				<table className="adm-table adm-edit-table">
+		<form className="space-y-3" onSubmit={save} aria-labelledby="genel-tarife">
+			<h2 className="text-lg font-bold" id="genel-tarife">Genel tarife</h2>
+			<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+				<table className="data-table data-table-edit form-compact">
 					<thead>
 						<tr>
 							<th scope="col">Araç</th>
@@ -70,8 +70,8 @@ export default function TariffTable({ initial, onSaved }) {
 										autoComplete="off"
 									/>
 								</td>
-								<td className="end">
-									<button type="button" className="adm-tool danger" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={`${r.label || "Satırı"} sil`}>
+								<td className="text-right">
+									<button type="button" className="tool-btn tool-btn-danger" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={`${r.label || "Satırı"} sil`}>
 										×
 									</button>
 								</td>
@@ -80,17 +80,17 @@ export default function TariffTable({ initial, onSaved }) {
 					</tbody>
 				</table>
 			</div>
-			<p className="hint">Otobüs kodları hat türüyle (normal, ekspres, ring) eşleşir. Kodu değiştirmek o türün ücretini boşa düşürebilir.</p>
+			<p className="text-sm text-ink-2">Otobüs kodları hat türüyle (normal, ekspres, ring) eşleşir. Kodu değiştirmek o türün ücretini boşa düşürebilir.</p>
 			{problem && (
-				<p className="notice error" role="alert">
+				<p className="rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-ink" role="alert">
 					{problem}
 				</p>
 			)}
-			<div className="adm-actions">
-				<button type="button" className="btn ghost" onClick={() => setRows([...rows, { mode: "tramvay", tier: "", label: "", full: "", reduced: "" }])}>
+			<div className="flex flex-wrap items-center gap-3">
+				<button type="button" className="btn btn-secondary" onClick={() => setRows([...rows, { mode: "tramvay", tier: "", label: "", full: "", reduced: "" }])}>
 					Satır ekle
 				</button>
-				<button type="submit" className="btn" disabled={action.busy || rows.length === 0}>
+				<button type="submit" className="btn btn-primary" disabled={action.busy || rows.length === 0}>
 					Tarifeyi kaydet
 				</button>
 				<ActionStatus action={action} />
