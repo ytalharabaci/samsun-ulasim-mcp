@@ -1,6 +1,8 @@
 # samsun-ulasim-mcp
 
-Samsun toplu taşıma verisini (otobüs, tramvay, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır.
+Samsun toplu taşıma verisini (otobüs, tramvay, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır. Veri D1'de durur ve Access ile korunan bir yönetim panelinden düzenlenir.
+
+Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel: `/admin`)
 
 ## Bu proje ne için var
 
@@ -8,211 +10,188 @@ Samsun toplu taşıma verisini (otobüs, tramvay, ücretler) bir **MCP sunucusu*
 - Her karar şu soruya göre verilir: **görüşmede güvenilir çalışıyor, iyi görünüyor ve kodu gösterilebilir mi?**
 - Kapsam bilerek dar tutulur: otobüs, tramvay ve ücret/aktarma hesaplama. Teleferik, deniz araçları ve otoparklar kapsam dışıdır.
 - Demonun yıldızı MCP'dir: Claude'a "Atakent'ten Üniversite'ye nasıl giderim, kaça mal olur?" diye sorulur, cevap bu sunucudan gelir. PWA aynı verinin vatandaş arayüzüdür.
-- Kaynak sitenin tasarımı **referans alınmaz**. Arayüz sıfırdan, modern mobil uygulama standartlarına göre tasarlanır.
+- Kaynak sitenin tasarımı **referans alınmaz**. Arayüz kendi kimliğiyle tasarlandı: adı **Samsun Ulaşım**, renkleri Karadeniz paleti (`src/styles.css`).
 
 ## Kesin kurallar
 
-- **SAMULAŞ adı, logosu ve görsel kimliği arayüzde kullanılmaz.** Kendi adımız ve renklerimiz var. Footer'da tek satır: "Resmi uygulama değildir. Kamuya açık sefer ve ücret bilgilerinden derlenmiştir."
-- **Çalışma anında kaynak siteye hiçbir istek atılmaz.** Worker sadece `data/parsed/` altındaki hazır veriyi sunar.
-- **Veri tek seferliktir.** Cron, scraper, otomatik güncelleme yok.
-- **Kişisel veri yok.** Kullanıcı hesabı, konum geçmişi, Samkart bilgisi tutulmaz. Favoriler sadece cihazda (`localStorage`) durur.
-- **Zaman dilimi her zaman `Europe/Istanbul`.** Workers UTC'de çalışır. "Sıradaki sefer" ve gün tipi hesapları mutlaka İstanbul saatine çevrilerek yapılır.
-- **Ücret değerleri koda gömülmez.** Rakamlar veride, kural mantığı kodda.
-- **Kütüphane API'lerini hafızadan yazma.** React, Vite, Hono, MCP SDK, vite-plugin-pwa ve Cloudflare için güncel dokümanı Context7 veya Cloudflare docs MCP ile kontrol et.
+- **SAMULAŞ adı, logosu ve görsel kimliği arayüzde kullanılmaz.** Footer'da tek satır: "Resmi uygulama değildir. Kamuya açık sefer ve ücret bilgilerinden derlenmiştir."
+- **Çalışma anında kaynak siteye hiçbir istek atılmaz.** Worker yalnızca D1 ve R2'deki veriyi sunar.
+- **Veri tek seferliktir.** Cron, scraper, otomatik güncelleme yok. Düzeltmeler panelden elle yapılır.
+- **Kişisel veri yok.** Kullanıcı hesabı, konum geçmişi, Samkart bilgisi tutulmaz. Favoriler sadece cihazda (`localStorage`) durur. Web Analytics çerezsizdir.
+- **Zaman dilimi her zaman `Europe/Istanbul`.** Workers UTC'de çalışır. "Sıradaki sefer" ve gün tipi hesapları mutlaka İstanbul saatine çevrilerek yapılır (`worker/time.js`).
+- **Ücret değerleri koda gömülmez.** Rakamlar D1'de (`tariffs`, `transfer_rules`, hat ücretleri), kural mantığı `worker/fare.js`'te.
+- **Paket yöneticisi pnpm.** `npm`/`npx` değil, `pnpm`/`pnpm dlx`.
+- **Kütüphane API'lerini hafızadan yazma.** React, Vite, Hono, MCP SDK, wouter, vite-plugin-pwa için Context7 (`npx ctx7@latest`), Cloudflare için `cf docs search` kullan.
 
 ## Teknoloji
 
 | Katman | Seçim |
 |---|---|
-| Runtime | Cloudflare Workers + Static Assets |
-| Dil | TypeScript, `strict: true` |
-| Backend router | Hono |
-| MCP | Streamable HTTP, `/mcp`, stateless |
-| Frontend | React + Vite |
-| Routing | React Router (her hattın paylaşılabilir bir URL'i olur: `/hat/:id`) |
-| Veri çekme | TanStack Query |
-| Stil | Tailwind CSS + tasarım token'ları (CSS değişkenleri) |
-| Erişilebilir primitifler | Radix UI (dialog, tabs, select vb. sıfırdan yazılmaz) |
-| PWA | vite-plugin-pwa (Workbox) |
-| Test | Vitest, React Testing Library, Playwright CLI |
-| Parse | `scripts/parse.ts`, Node + cheerio, yerelde bir kez çalışır |
+| Dil | **JavaScript (ESM + JSDoc)**. Tek TS dosyası `cloudflare.config.ts` (cf istiyor). |
+| Runtime | Cloudflare Workers + Static Assets, `@cloudflare/vite-plugin` ile tek dev sunucusu |
+| Backend router | Hono 5 |
+| Veri | **D1** (veri), **R2** (PDF'ler, ham snapshot, yedekler), **Analytics Engine** (API/MCP kullanımı) |
+| Yönetim erişimi | **Cloudflare Access** (edge) + Worker içinde JWT doğrulaması (`jose`) |
+| MCP | `agents` paketinin `createMcpHandler`'ı + `@modelcontextprotocol/server` 2.4.0, Streamable HTTP, `/mcp`, stateless |
+| Frontend | React 19 + Vite 8, yönlendirme **wouter** (`/hat/:id` paylaşılabilir) |
+| Stil | Düz CSS + tasarım token'ları (CSS değişkenleri), Atkinson Hyperlegible Next |
+| Harita | Leaflet + OSM, lazy chunk |
+| PWA | vite-plugin-pwa (Workbox generateSW) |
+| Test | Vitest (birim), playwright-cli (çevrimdışı smoke), Lighthouse |
+| Parse | `scripts/parse.js`, Node + cheerio, yerelde bir kez çalışır |
 
-Veritabanı yok. Parse edilmiş JSON, Worker'a import edilir.
+Bilinçli olarak kullanılmayanlar: TanStack Query (bir `useAsync` hook'u yetiyor), Tailwind ve Radix (bundle küçük kalsın; erişilebilirlik semantik HTML ile sağlanıyor).
 
 ## Cloudflare CLI: `cf`
 
-Bu projede Wrangler yerine yeni **`cf`** CLI'si ve **`cloudflare.config.ts`** kullanılır.
+Bu projede Wrangler yerine **`cf`** CLI'si ve **`cloudflare.config.ts`** kullanılır.
 
-- `cf` yeni bir araç. **Komutları tahmin etme.** `cf cli search <ne yapmak istediğin>` ile bul, `--help` ile doğrula. Cloudflare skill'i (`workers-development`) yüklüyse ona da bak.
-- Wrangler komutlarını `cf`'ye birebir çevirmeye çalışma.
-- **Vite entegrasyonu:** Cloudflare Vite plugin'inin `cloudflare.config.ts` ile çalışıp çalışmadığını kurulumdan önce doğrula. Çalışmıyorsa plugin'i kullanma; Vite frontend'i `dist/client`'a build etsin, Worker bu klasörü static assets olarak sunsun. İki yol da kabul, ama kararı kullanıcıya bildir.
-- `cf` ile yapılamayan bir adım çıkarsa dur ve kullanıcıya sor. Kendiliğinden Wrangler'a geçme.
+- **Komutları tahmin etme.** `cf cli search "<ne yapmak istediğin>"` ile bul, `--help` ile doğrula, `--dry-run` ile önizle. Arama metinleri anonim olsun (ad, e-posta, ID yok).
+- Wrangler komutlarını `cf`'ye birebir çevirmeye çalışma. `cf` ile yapılamayan bir adım çıkarsa dur ve kullanıcıya sor; kendiliğinden Wrangler'a geçme.
+- Bilinen sınır: cf'nin OAuth oturumu API token oluşturamıyor (`cf accounts tokens ...` 403). Token'lar panodan oluşturulur.
+- `cf ... --body` dosya ya da stdin okumaz; büyük gövdeler komut satırı sınırına (Windows ~32 KB, `.cmd` kabuğunda 8 KB) takılır. `scripts/seed-remote.js` bu yüzden `cf`'yi doğrudan node ile ve parça parça çağırır.
+
+## Kaynaklar
+
+| Kaynak | Ad / değer |
+|---|---|
+| Worker | `samsun-ulasim` |
+| D1 | `samsun-ulasim` (`6d7567ee-ef78-4c64-9a74-3e6c542d1e42`, EEUR) |
+| R2 | `samsun-ulasim-files` (EEUR): `pdfs/`, `data/bundle.json`, `snapshots/`, `backups/` |
+| Analytics Engine | `samsun_ulasim_events` (ilk yazmada oluşur) |
+| Access uygulaması | "Samsun Ulaşım yönetim paneli": `/admin` ve `/api/admin` yolları, yalnızca proje sahibinin e-postası |
+| Secret'lar | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` (Account Analytics: Read) |
+| Build değişkeni | `VITE_CF_BEACON_TOKEN` (varsa Web Analytics beacon'ı eklenir) |
+
+Hesapta bu projeye ait olmayan başka Access uygulamaları var; onlara dokunma.
 
 ## Mimari
 
-Üç katman, tek yönlü bağımlılık: **`web` → `shared` ← `worker`**. `shared` hiçbir şeye bağımlı değildir.
+```text
+PWA (React) ──┐
+Claude (MCP) ─┼─> Worker (Hono) ──> D1 (isolate içi, data_version anahtarlı önbellek)
+Panel (Access)┘        ├─> R2: pdfs/  data/bundle.json  snapshots/  backups/
+                       └─> Analytics Engine (her API/MCP çağrısı)
+Panel analitiği ──> Analytics Engine SQL API (CF_API_TOKEN)
+```
 
 ```text
 samsun-ulasim-mcp/
-├── CLAUDE.md
-├── cloudflare.config.ts
-├── vite.config.ts
-├── package.json
-├── data/
-│   ├── snapshot/                 # wget çıktısı (git'e girmez)
-│   └── parsed/                   # lines.json, stops.json, departures.json, fares.json
+├── cloudflare.config.ts          # Worker, D1/R2/AE bağlantıları, assets
+├── vite.config.js                # React + Cloudflare + PWA + opsiyonel Web Analytics
+├── migrations/0001_init.sql      # D1 şeması
+├── data/parsed/bundle.json       # parse çıktısı (git'te), import birimi
+├── samulas/                      # ham snapshot (git'e girmez; R2'de arşivi var)
 ├── scripts/
-│   └── parse.ts
-└── src/
-    ├── shared/                   # Saf domain mantığı. React'ten ve Workers'tan bağımsız.
-    │   ├── types.ts
-    │   ├── time.ts               # İstanbul saati, gün tipi
-    │   ├── search.ts             # Türkçe duyarlı arama
-    │   └── fare/
-    │       ├── calculate.ts      # Kuralları sırayla uygulayan motor
-    │       └── rules/            # Her kural ayrı dosya (aktarma, fark ücreti, hat özel ücret)
-    ├── worker/
-    │   ├── index.ts              # Hono app
-    │   ├── repository.ts         # TransitRepository arayüzü + JSON implementasyonu
-    │   └── routes/
-    │       ├── api.ts
-    │       └── mcp.ts
-    └── web/
-        ├── main.tsx
-        ├── app/                  # Router, provider'lar, layout
-        ├── features/             # Her özellik kendi klasöründe, dışarıya index.ts ile açılır
-        │   ├── line-search/
-        │   ├── line-detail/
-        │   ├── departures/
-        │   ├── fare-calculator/
-        │   └── favorites/
-        ├── components/ui/        # Tasarım sistemi: Button, Card, Tabs, Sheet, Skeleton...
-        ├── lib/
-        │   └── api-client.ts     # Tek fetch noktası
-        └── styles/
-            └── tokens.css        # Renk, boşluk, tipografi, radius token'ları
+│   ├── parse.js                  # snapshot → bundle.json
+│   ├── seed.js                   # yerel D1'e bundle yükler (panel import uç noktası üzerinden)
+│   └── seed-remote.js            # uzak D1'e bundle yükler (cf d1 raw, Access gerekmez)
+├── worker/
+│   ├── index.js                  # Hono app: /api, /api/admin, /mcp, /pdf/:file
+│   ├── db.js                     # katalog + versiyonlu bellek önbelleği
+│   ├── services.js               # REST ve MCP'nin ortak iş mantığı
+│   ├── time.js  fare.js  search.js   # saf fonksiyonlar, birim testli
+│   ├── importer.js  backup.js    # bundle ↔ D1 ↔ R2
+│   ├── access.js  analytics.js
+│   └── routes/ api.js  mcp.js  admin.js
+├── src/                          # React
+│   ├── App.jsx  api.js  lib.js  components.jsx  styles.css
+│   ├── pages/ Home  Line  FareCalc
+│   ├── components/LineMap.jsx    # lazy (Leaflet)
+│   └── admin/                    # lazy chunk; halka açık bundle'a ve SW önbelleğine girmez
+│       ├── AdminApp.jsx  api.js  util.js  ui.jsx  admin.css
+│       ├── pages/ Overview  Lines  LineEdit  Tariffs  TramStations  Analytics
+│       └── parts/ LineForm  StopsEditor  StopSearch  DeparturesEditor  TariffTable  RulesForm  DailyChart  daily.js
+├── public/                       # ikonlar (pnpm icons), robots.txt
+└── test/                         # Vitest; e2e/offline-smoke.js (playwright-cli)
 ```
 
-### SOLID'in bu projede anlamı
+### Tasarım ilkeleri
 
 Bu bir demo. İlkeler kodu okunur kılmak için var, soyutlama yığmak için değil. Bir arayüzün tek implementasyonu varsa ve ikincisi gerçekçi değilse, arayüzü yazma.
 
-- **Tek sorumluluk:** Bileşen ya görüntüler ya da veri bağlar, ikisini birden yapmaz. Mantık hook'lara (`useNextDepartures`), hesaplama `shared`'e gider.
-- **Açık/kapalı:** Ücret hesabı kural nesnelerinden oluşur. Yeni bir kural (örneğin abonman) mevcut kodu değiştirmeden `fare/rules/` altına eklenir.
-- **Liskov ve arayüz ayrımı:** `TransitRepository` küçük ve odaklıdır (`findLines`, `getLine`, `getDepartures`, `getFareTable`). JSON implementasyonu ileride D1 ile değiştirilebilir.
-- **Bağımlılığın tersine çevrilmesi:** REST ve MCP route'ları `TransitRepository` arayüzüne bağlıdır, JSON dosyasına değil. React bileşenleri hook'lara bağlıdır, `fetch`'e değil.
-- **Tekrar yok:** REST ve MCP aynı repository ve `shared` fonksiyonlarını çağırır. Ücret hesaplama hem Worker'da hem tarayıcıda aynı `shared/fare` koduyla çalışır (çevrimdışı hesaplama için).
-
-### Modül kuralları
-
-- Bir `feature` başka bir feature'ın iç dosyasını import edemez, sadece `index.ts`'inden import eder.
-- `components/ui/` hiçbir feature'ı bilmez.
+- **Tekrar yok:** REST ve MCP aynı `services.js` fonksiyonlarını çağırır. MCP araçları ince bir sarmalayıcıdır.
+- **Saf mantık ayrı:** `time.js`, `fare.js`, `search.js` D1'den bağımsızdır ve test edilir. Panel tarafında `src/admin/util.js` ve `parts/daily.js` de öyle.
+- **Bileşen ya görüntüler ya veri bağlar.** Saf fonksiyonlar `.js` dosyalarında, bileşenler `.jsx`'te (Fast Refresh karışık export'ları sevmez).
+- **Önbellek:** her yazma `settings.data_version`'ı artırır. Worker katalogu bu sürümle anahtarlar ve sürümü en fazla 10 sn'de bir kontrol eder.
 - Dosya 200 satırı geçiyorsa bölünmesi gerekiyor demektir.
 
-## UI/UX standartları
+## D1 şeması
 
-Tasarım işine başlamadan `frontend-design` skill'ini yükle. Bitirdiğinde `web-design-guidelines` ile denetle.
+`lines` (id PK = sitenin sayısal ID'si; code benzersiz değil, iki yön ayrı satır), `stops` (5 haneli kod), `line_stops` (sıralı), `line_shapes` (GeoJSON'dan [lat,lng], 5 hane), `departures` (line_id, day_type, time, has_footnote), `tariffs` (mode, tier, label, full, reduced), `transfer_rules` (key/value), `tram_headways`, `tram_stations` (panelden girilir), `settings` (`data_version`, `last_import`).
 
-**Mobil öncelik**
-- Önce 360px genişlikte tasarla, sonra büyüt.
-- Dokunma hedefleri en az 44×44px.
-- Ana gezinme ekranın altında, başparmakla erişilebilir (alt tab bar: Ara, Favoriler, Ücret).
-- Güvenli alanlar (`env(safe-area-inset-*)`) dikkate alınır.
+D1 sınırları: ifade başına 100 bağlı parametre ve 100 KB SQL; `batch()` tek sorgu sayılır ve transaction'dır. Importer bunlara göre parçalar.
 
-**Erişilebilirlik (WCAG 2.2 AA)**
-- Metin kontrastı en az 4.5:1.
-- Görünür focus halkası, tam klavye erişimi.
-- Semantik HTML önce, ARIA sadece gerektiğinde.
-- `prefers-reduced-motion` ve `prefers-color-scheme` (koyu tema) desteklenir.
+## Veri hakkında verilmiş kararlar
 
-**Durumlar**
-- Veri gösteren her ekranın yükleniyor (skeleton), boş ve hata durumu tasarlanır. Boş bir ekran asla açıklamasız kalmaz.
-- Sefer saati olmayan günler için: "Bu gün için sefer bilgisi yayımlanmamış."
-
-**Dil ve biçim**
-- Arayüz metinleri Türkçe, kısa ve doğrudan.
-- Saat, tarih ve para birimi `Intl` ile `tr-TR` biçiminde (`₺34,50`).
-- Türkçe karşılaştırmalarda `toLocaleLowerCase("tr-TR")` (İ/ı sorunu).
-
-**Hedef**
-- Lighthouse mobil: Performance, Accessibility, Best Practices ve PWA ≥ 90.
-
-## Kaynak veri hakkında bilinenler
-
-**Parse script'ini yazmadan önce ham HTML ile doğrula.**
-
-- **Hat listesi:** `/otobusler` (sayfalı), gece hatları `?tip=gece`. Detay `/otobus-detay/{sayısal_id}`.
-- **Hat kodu benzersiz değil** ("R7 UZUN" ve "R7 KISA"). Birincil anahtar sitenin sayısal ID'sidir.
-- **Duraklar 5 haneli kodlarla geçiyor**, son hane muhtemelen yönü gösteriyor.
-- **Hat detayında görünür bir tam durak listesi yok**, sadece başlangıç, bitiş ve önemli lokasyonlar. Detay sayfaları 100-240 KB, bu yüzden `<script>` bloklarında gömülü durak/koordinat verisi aranmalı.
-- **Sefer saatleri** hafta içi / cumartesi / pazar sekmelerinde. `*` dipnotları PDF'te (PDF'ler indirilmedi, kapsam dışı). "Sefer saatleri henüz eklenmemiştir" boş liste olarak temsil edilir.
-- **Hatların kendi ücreti olabilir** (R11B gibi). Hat ücreti genel tarifeyi ezer.
-- **Genel ücret tarifesi:** tramvay istasyon sayısına göre, otobüs hat tipine göre (normal, ekspres, ring), tam ve eğitim olarak.
-- **Aktarma kuralı:** 1 saat içinde ücretsiz, daha pahalı hatta geçince fark alınır, 1 saatten sonra sabit aktarma ücreti. Rakamları snapshot'tan doğrula.
-
-## Veri modeli (snapshot'a göre kesinleşecek)
-
-```ts
-interface Line {
-  id: number;
-  code: string;
-  name: string;
-  mode: "otobus" | "tramvay";
-  category: "normal" | "ekspres" | "ring" | "gece" | "tramvay";
-  startStop?: StopRef;
-  endStop?: StopRef;
-  landmarks: string[];
-  fareOverride?: { tam: number; indirimli: number };
-}
-
-interface StopRef { code: string; name: string }
-
-interface Departure {
-  lineId: number;
-  dayType: "hafta_ici" | "cumartesi" | "pazar";
-  time: string;          // "HH:MM"
-  hasFootnote: boolean;
-}
-```
+- **Kaynak:** 80 hat, 1.481 durak, 4.417 sefer. Hat detay sayfalarında gömülü GeoJSON ve sıralı durak işaretleri var; harita bunlardan.
+- **Hat ücreti genel tarifeyi ezer.** 0,00 TL olan ücret "yayımlanmamış" sayılır, genel tarifeye düşülür.
+- **Aktarma kuralı:** kaynak sitedeki iki metin çelişiyordu, birleştirildi. İlk binişten sonraki 60 dk içinde ilk aktarma ücretsiz, daha pahalı hatta geçilirse fark alınır. Diğer aktarmalar 9,00 TL. Parametreler panelden değişir.
+- **Tramvay:** sitede istasyon listesi ve sefer saati yok, yalnızca saat aralığına göre sefer sıklığı var. "Sıradaki" sıklıktan hesaplanır. Ücret kademeyle (1-24, 1-42, kampüs) seçilir. İstasyonlar panelden girilir.
+- **Sefer saati olmayan gün** boş liste olarak tutulur. Arayüz: "Bu gün için sefer bilgisi yayımlanmamış."
+- Bilinen veri hatası: 32582 kodlu durak iki farklı adla geçiyor. Panelden düzeltilebilir.
 
 ## MCP araçları
-
-Araç açıklamaları Türkçe yazılır ve modelin hangi aracı ne zaman çağıracağını açıkça anlatır. Tasarlarken `mcp-builder` skill'ini kullan.
 
 | Araç | Ne yapar |
 |---|---|
 | `search_lines` | Hat kodu, adı, durak veya önemli lokasyona göre arar. |
-| `get_line` | Hat detayı: güzergâh başı/sonu, önemli lokasyonlar, ücret. |
-| `get_next_departures` | İstanbul saatine göre sıradaki seferler. Opsiyonel `at`. |
-| `calculate_fare` | Yolculuk planı için toplam ücret, adım adım açıklamayla. |
-| `get_fare_tariff` | Genel ücret tarifesi. |
+| `get_line` | Hat detayı: güzergâh başı/sonu, duraklar, önemli lokasyonlar, ücret. |
+| `get_next_departures` | İstanbul saatine göre sıradaki seferler (`line: "tramvay"` sıklık verir). Opsiyonel `at`, `day`. |
+| `calculate_fare` | Yolculuk planı için toplam ücret, adım adım ve hangi kuralın uygulandığıyla. |
+| `get_fare_tariff` | Genel tarife ve aktarma kuralı. |
+
+Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını anlatır. Hatalar: girdi hatası/bulunamadı → anlamlı mesaj, diğerleri → genel mesaj.
 
 ## REST API
 
-- `GET /api/lines?q=`
-- `GET /api/lines/:id`
-- `GET /api/lines/:id/departures?day=&at=`
-- `GET /api/fares`
-- `POST /api/fare/calculate`
+- `GET /api/lines?q=` · `GET /api/lines/:id` · `GET /api/lines/:id/departures?day=&at=&limit=`
+- `GET /api/tram/departures` · `GET /api/stops?q=` · `GET /api/fares` · `POST /api/fare/calculate`
+- `GET /pdf/:file` (R2'den, uzun süreli önbellek)
+- `/api/admin/*` (Access): hat, durak sırası, sefer, durak adı, tarife, aktarma kuralı, tramvay istasyonları, import, yedek/geri yükleme, analitik.
 
-## PWA ekranları
+## PWA ve çevrimdışı
 
-- **Ara:** Büyük arama kutusu, son bakılanlar, kategori filtreleri (otobüs / tramvay / gece).
-- **Hat detayı:** Güzergâh özeti, gün sekmeleri, sefer listesi (geçmiş saatler soluk, sıradaki vurgulu ve "12 dk sonra" gibi göreli süreyle), favoriye ekle.
-- **Ücret hesaplayıcı:** Hat ekle, aktarma süresini seç, yolcu tipini seç, toplamı ve adım adım açıklamasını gör. Demoda öne çıkarılacak özellik bu.
-- **Favoriler:** Cihazda saklanan hatlar ve her birinin sıradaki seferi.
-- Çevrimdışı çalışır. Harita ilk sürümde yok.
+- Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate.
+- `/admin`, `/api/admin`, `/mcp`, `/pdf` service worker dışında. Admin chunk'ı önbelleğe alınmaz.
+- Workbox `urlPattern` fonksiyonları `toString` ile sw.js'e kopyalanır: dışarıdaki yardımcılara başvuramaz, kendi içinde tam olmalı.
+- Bilinen sınır: çevrimdışıyken "sıradaki sefer" önbelleğe son yazılan andaki saate göredir. Arayüz referans saati ("saat X itibarıyla") gösterdiği için yanıltıcı değildir.
+
+## UI/UX standartları
+
+Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `dataviz` (paleti `validate_palette.js` ile doğrula). Bitirdiğinde `web-design-guidelines` ile denetle, playwright-cli ile 390×844 ve masaüstü ekran görüntüsü al.
+
+- Önce 360px. Dokunma hedefleri ≥ 44×44px. Güvenli alanlar dikkate alınır.
+- WCAG 2.2 AA: metin kontrastı ≥ 4.5:1 (koyu temada da; vurgu üstü metin `--on-accent`), görünür focus, semantik HTML önce.
+- `prefers-reduced-motion` ve `prefers-color-scheme` desteklenir.
+- Her veri ekranının yükleniyor (skeleton), boş ve hata durumu var.
+- Metinler Türkçe, kısa. Saat, tarih, para `Intl` ile `tr-TR`. Karşılaştırmalarda `toLocaleLowerCase("tr-TR")`.
+- Lighthouse mobil hedefi ≥ 90 (son ölçüm: 98–100).
+
+## Komutlar
+
+| Ne | Komut |
+|---|---|
+| Geliştirme | `pnpm dev` (React + Worker + yerel D1/R2) |
+| Test | `pnpm test` |
+| Snapshot'ı yeniden parse et | `pnpm parse` |
+| Yerel D1 kurulumu | `pnpm db:migrate:local`, sonra dev açıkken `pnpm seed` |
+| Uzak D1 kurulumu | `pnpm db:migrate:remote`, sonra `pnpm seed:remote` |
+| İkonları üret | `pnpm icons` (`public/icon.svg` → PNG'ler) |
+| Çevrimdışı smoke | `pnpm build && pnpm preview --port 4173`, sonra `pnpm smoke` |
+| Yayın | `pnpm deploy` (`cf deploy`); önce `cf deploy --dry-run` |
+
+Yerelde Access secret'ları yokken panel yalnızca localhost'tan açılır (`dev@localhost`). Başka her yerde fail-closed (503).
 
 ## Çalışma akışı ve skill'ler
 
 | Ne zaman | Ne kullanılır |
 |---|---|
 | Yeni bir özelliğe başlarken | Superpowers: `brainstorming` → `writing-plans`. Plan onaylanmadan kod yazılmaz. |
-| Domain mantığı (`shared/`) | Superpowers `test-driven-development`. Önce test. |
-| Kütüphane kullanırken | Context7 (React, Vite, Hono, MCP SDK, TanStack Query, vite-plugin-pwa). |
-| Cloudflare / `cf` / Workers | Cloudflare plugin skill'leri ve docs MCP'si. |
-| Arayüz tasarlarken | `frontend-design`. |
-| Arayüz bitince | `web-design-guidelines` denetimi, sonra Playwright CLI ile 390×844 viewport'ta ekran görüntüsü. |
+| Saf mantık | Superpowers `test-driven-development`. Önce test. |
+| Kütüphane kullanırken | Context7 CLI. |
+| Cloudflare / `cf` / Workers | Cloudflare plugin skill'leri, `cf cli search`, `cf docs search`. |
+| Arayüz | `frontend-design`, `dataviz`, sonra `web-design-guidelines` + playwright-cli. |
 | MCP araçları | `mcp-builder`. |
 | Hata ayıklarken | Superpowers `systematic-debugging`. |
 | "Bitti" demeden önce | Superpowers `verification-before-completion`: testler geçiyor, build temiz, demo akışı çalışıyor. |
@@ -220,21 +199,16 @@ Araç açıklamaları Türkçe yazılır ve modelin hangi aracı ne zaman çağ�
 ## Demo akışı (2-3 dakika)
 
 1. Claude Desktop'ta MCP bağlı: "R4 sıradaki sefer ne zaman?" → doğru saat, İstanbul saatine göre.
-2. "Atakent'ten bir otobüse binip 40 dakika sonra tramvaya aktarma yaparsam öğrenci olarak kaç lira öderim?" → `calculate_fare` adım adım açıklar.
-3. Telefonda PWA: aynı hat, aynı veri, uçak modunda bile açılıyor.
+2. "Atakent'ten bir otobüse binip 40 dakika sonra tramvaya aktarma yaparsam öğrenci olarak kaç lira öderim?" → `calculate_fare` adım adım açıklar (R4 + tramvay 1-42: 18,50 + 4,50 fark = 23,00 TL).
+3. Telefonda PWA: aynı hat, aynı veri, uçak modunda bile açılıyor (`pnpm smoke`).
+4. (İsteğe bağlı) Panelde bir sefer saatini değiştir → halka açık sayfada ve MCP'de anında görünür.
 
-Her değişiklikten sonra bu üç adım hâlâ çalışıyor olmalı. Playwright CLI ile 3. adımın mobil smoke testi tutulur.
+Her değişiklikten sonra bu adımlar hâlâ çalışıyor olmalı.
 
 ## Kod kuralları
 
 - Kod, değişken ve fonksiyon adları İngilizce. Kullanıcıya görünen her metin Türkçe.
-- `any` yok. Dış veri (API cevabı, MCP girdisi) sınırda doğrulanır (zod).
-- Bileşenler fonksiyon bileşeni, props tipleri açık.
-- `shared/` için birim testleri zorunlu: gece yarısını geçen seferler, gün tipi sınırları, aktarma senaryoları.
+- Dış veri (API gövdesi, MCP girdisi) sınırda zod ile doğrulanır.
+- Bileşenler fonksiyon bileşeni.
+- Saf mantık için birim testi zorunlu: gece yarısını geçen seferler, gün tipi sınırları, aktarma senaryoları, panel ayrıştırıcıları.
 - Kod görüşmede gösterilebilir. Okunurluk, zekice kısalıktan önce gelir.
-
-## Açık sorular
-
-- Durak listesi ve koordinatlar ham HTML'de var mı?
-- Tramvay sefer saatleri ve durakları hangi formatta?
-- Projenin arayüzde görünecek adı ve renkleri.
