@@ -1,8 +1,15 @@
 import { Hono } from "hono";
+import { routePath } from "hono/route";
 import { track } from "../analytics.js";
 import { departures, fareForPlan, findLines, findStops, InputError, lineDetail, NotFoundError, tariff } from "../services.js";
 
 const api = new Hono();
+
+/** Analitikte hangi hat soruldu: /lines/:id… → id, /tram/… → "tramvay". Middleware'de rota parametresi yok, yoldan okunur. */
+function lineRef(path) {
+	if (path.includes("/tram/")) return "tramvay";
+	return path.match(/\/lines\/(\d+)/)?.[1] ?? null;
+}
 
 // Analitik + önbellek başlığı (tarayıcı ve service worker için kısa süreli)
 api.use("*", async (c, next) => {
@@ -10,8 +17,9 @@ api.use("*", async (c, next) => {
 	await next();
 	track(c.env, {
 		channel: "api",
-		name: c.req.routePath,
-		line: c.req.param("id") ?? null,
+		// Son eşleşen rota kalıbı ("/lines/:id"); kalıp, ID'lerin sayısını patlatmaz.
+		name: `${c.req.method} ${routePath(c, -1)}`,
+		line: lineRef(c.req.path),
 		ms: Date.now() - started,
 		status: c.res.status,
 	});

@@ -24,31 +24,25 @@ export const DATASET = "samsun_ulasim_events";
 
 /**
  * Panel için özet: kanal/uç nokta dağılımı, en çok sorulan hatlar, günlük çağrı sayısı.
- * Analytics Engine SQL API'si (CF_ACCOUNT_ID + CF_API_TOKEN secret'ları gerekir).
- * @param {{ CF_ACCOUNT_ID?: string, CF_API_TOKEN?: string }} env
+ * Analytics SQL binding'i ile sorgulanır: Worker'ın kendi hesabına bağlıdır, token gerekmez.
+ * Binding yalnızca Cloudflare'da çalışır; yerelde { configured: false } döner.
+ * @param {{ ANALYTICS_SQL?: { query(q: { query: string, params?: unknown }): Promise<{ data: any[] }> } }} env
  * @param {number} days
  */
 export async function analyticsSummary(env, days = 7) {
-	if (!env.CF_ACCOUNT_ID || !env.CF_API_TOKEN) return { configured: false };
+	if (!env.ANALYTICS_SQL) return { configured: false };
 	const d = Math.min(Math.max(Math.trunc(days) || 7, 1), 90);
+	// SQL API adlandırması: örnekleme sütunu sampleInterval (eski API'de _sample_interval).
+	const table = `events.analyticsEngine.${DATASET}`;
 	const since = `timestamp > NOW() - INTERVAL '${d}' DAY`;
-
-	const query = async (sql) => {
-		const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`, {
-			method: "POST",
-			headers: { Authorization: `Bearer ${env.CF_API_TOKEN}` },
-			body: `${sql} FORMAT JSON`,
-		});
-		if (!res.ok) throw new Error(`Analytics Engine: ${res.status} ${await res.text()}`);
-		return (await res.json()).data;
-	};
+	const query = async (sql) => (await env.ANALYTICS_SQL.query({ query: sql })).data;
 
 	const [byName, topLines, daily] = await Promise.all([
 		query(
-			`SELECT blob1 AS channel, blob2 AS name, SUM(_sample_interval) AS calls, quantileExactWeighted(0.5)(double1, _sample_interval) AS p50_ms, SUM(_sample_interval * (double2 >= 400)) AS errors FROM ${DATASET} WHERE ${since} GROUP BY channel, name ORDER BY calls DESC`,
+			`SELECT blob1 AS channel, blob2 AS name, SUM(sampleInterval) AS calls, quantileExactWeighted(0.5)(double1, sampleInterval) AS p50_ms, SUM(IF(double2 >= 400, sampleInterval, 0)) AS errors FROM ${table} WHERE ${since} GROUP BY channel, name ORDER BY calls DESC`,
 		),
-		query(`SELECT blob3 AS line, SUM(_sample_interval) AS calls FROM ${DATASET} WHERE ${since} AND blob3 != '' GROUP BY line ORDER BY calls DESC LIMIT 10`),
-		query(`SELECT toStartOfDay(timestamp) AS day, blob1 AS channel, SUM(_sample_interval) AS calls FROM ${DATASET} WHERE ${since} GROUP BY day, channel ORDER BY day`),
+		query(`SELECT blob3 AS line, SUM(sampleInterval) AS calls FROM ${table} WHERE ${since} AND blob3 != '' AND double2 < 400 GROUP BY line ORDER BY calls DESC LIMIT 10`),
+		query(`SELECT toStartOfDay(timestamp) AS day, blob1 AS channel, SUM(sampleInterval) AS calls FROM ${table} WHERE ${since} GROUP BY day, channel ORDER BY day`),
 	]);
 	return { configured: true, days: d, byName, topLines, daily };
 }

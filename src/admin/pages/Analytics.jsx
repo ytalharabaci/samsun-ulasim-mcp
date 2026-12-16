@@ -33,8 +33,7 @@ export default function Analytics() {
 			{data.error && <p className="notice error">Analitik okunamadı: {data.error.message}</p>}
 			{a && !a.configured && (
 				<p className="notice">
-					Çağrılar Analytics Engine'e yazılıyor, ama okumak için Worker'da <code>CF_ACCOUNT_ID</code> ve <code>CF_API_TOKEN</code> secret'ları gerekli.
-					Yerel geliştirmede bu ekran boş kalır.
+					Analitik yalnızca Cloudflare üzerinde okunabiliyor. Yerel geliştirmede bu ekran boş kalır.
 				</p>
 			)}
 			{a?.configured && <Report a={a} />}

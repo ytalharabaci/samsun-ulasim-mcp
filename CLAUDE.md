@@ -30,7 +30,7 @@ Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel
 | Dil | **JavaScript (ESM + JSDoc)**. Tek TS dosyası `cloudflare.config.ts` (cf istiyor). |
 | Runtime | Cloudflare Workers + Static Assets, `@cloudflare/vite-plugin` ile tek dev sunucusu |
 | Backend router | Hono 5 |
-| Veri | **D1** (veri), **R2** (PDF'ler, ham snapshot, yedekler), **Analytics Engine** (API/MCP kullanımı) |
+| Veri | **D1** (veri), **R2** (PDF'ler, ham snapshot, yedekler), **Analytics Engine** (API/MCP kullanımı, yazma), **Analytics SQL binding** (okuma) |
 | Yönetim erişimi | **Cloudflare Access** (edge) + Worker içinde JWT doğrulaması (`jose`) |
 | MCP | `agents` paketinin `createMcpHandler`'ı + `@modelcontextprotocol/server` 2.4.0, Streamable HTTP, `/mcp`, stateless |
 | Frontend | React 19 + Vite 8, yönlendirme **wouter** (`/hat/:id` paylaşılabilir) |
@@ -48,7 +48,7 @@ Bu projede Wrangler yerine **`cf`** CLI'si ve **`cloudflare.config.ts`** kullan�
 
 - **Komutları tahmin etme.** `cf cli search "<ne yapmak istediğin>"` ile bul, `--help` ile doğrula, `--dry-run` ile önizle. Arama metinleri anonim olsun (ad, e-posta, ID yok).
 - Wrangler komutlarını `cf`'ye birebir çevirmeye çalışma. `cf` ile yapılamayan bir adım çıkarsa dur ve kullanıcıya sor; kendiliğinden Wrangler'a geçme.
-- Bilinen sınır: cf'nin OAuth oturumu API token oluşturamıyor (`cf accounts tokens ...` 403). Token'lar panodan oluşturulur.
+- Bilinen sınır: cf'nin OAuth oturumu API token oluşturamıyor (`cf accounts tokens ...` 403). Projede token gerektiren bir şey bırakılmadı; analitik binding ile okunur. Sorguları denemek için: `cf sql query "<SQL>" --scope-account <hesap>`.
 - `cf ... --body` dosya ya da stdin okumaz; büyük gövdeler komut satırı sınırına (Windows ~32 KB, `.cmd` kabuğunda 8 KB) takılır. `scripts/seed-remote.js` bu yüzden `cf`'yi doğrudan node ile ve parça parça çağırır.
 
 ## Kaynaklar
@@ -60,7 +60,8 @@ Bu projede Wrangler yerine **`cf`** CLI'si ve **`cloudflare.config.ts`** kullan�
 | R2 | `samsun-ulasim-files` (EEUR): `pdfs/`, `data/bundle.json`, `snapshots/`, `backups/` |
 | Analytics Engine | `samsun_ulasim_events` (ilk yazmada oluşur) |
 | Access uygulaması | "Samsun Ulaşım yönetim paneli": `/admin` ve `/api/admin` yolları, yalnızca proje sahibinin e-postası |
-| Secret'lar | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` (Account Analytics: Read) |
+| Analytics SQL binding | `ANALYTICS_SQL`: panel analitiğini token'sız sorgular (SQL API: tablo `events.analyticsEngine.samsun_ulasim_events`, örnekleme sütunu `sampleInterval`) |
+| Secret'lar | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN` |
 | Build değişkeni | `VITE_CF_BEACON_TOKEN` (varsa Web Analytics beacon'ı eklenir) |
 
 Hesapta bu projeye ait olmayan başka Access uygulamaları var; onlara dokunma.
@@ -72,7 +73,7 @@ PWA (React) ──┐
 Claude (MCP) ─┼─> Worker (Hono) ──> D1 (isolate içi, data_version anahtarlı önbellek)
 Panel (Access)┘        ├─> R2: pdfs/  data/bundle.json  snapshots/  backups/
                        └─> Analytics Engine (her API/MCP çağrısı)
-Panel analitiği ──> Analytics Engine SQL API (CF_API_TOKEN)
+Panel analitiği ──> Analytics SQL binding (token yok)
 ```
 
 ```text
