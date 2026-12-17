@@ -2,9 +2,9 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 import { api } from "../api.js";
 import { InstallCard } from "../components/InstallCard.jsx";
+import { CONTACT_EMAIL, REPO_URL } from "../components/ui/nav.js";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
-import { REPO_URL } from "../components/ui/nav.js";
 import { longDate, useAsync } from "../lib.js";
 
 const EXAMPLES = [
@@ -115,6 +115,16 @@ export default function About() {
 							GitHub'da inceleyin
 						</a>
 						.
+					</p>
+				</Section>
+
+				<Section title="İletişim">
+					<p>
+						Öneri ve hata bildirimleri için{" "}
+						<a href={`mailto:${CONTACT_EMAIL}`} className="link">
+							{CONTACT_EMAIL}
+						</a>{" "}
+						adresine yazabilirsiniz. Sefer ve ücretlerle ilgili resmi başvurular için ilgili kurumun kendi kanallarını kullanın.
 					</p>
 				</Section>
 

@@ -10,8 +10,8 @@ Hepsi tek bir Cloudflare Worker'da çalışır.
 
 | | Adres |
 |---|---|
-| Uygulama | https://samsun-ulasim.ytalharabaci.workers.dev |
-| MCP sunucusu | `https://samsun-ulasim.ytalharabaci.workers.dev/mcp` |
+| Uygulama | https://samsunulasim.com |
+| MCP sunucusu | `https://samsunulasim.com/mcp` |
 | Staging | https://samsun-ulasim-staging.ytalharabaci.workers.dev |
 
 > Resmi uygulama değildir. Kamuya açık sefer ve ücret bilgilerinden derlenmiştir.
@@ -49,9 +49,9 @@ Sunucu kimlik doğrulama istemez (Streamable HTTP, stateless).
 
 - **Claude:** Ayarlar › Bağlayıcılar › Özel bağlayıcı ekle, adres olarak `…/mcp`.
 - **ChatGPT:** chatgpt.com/plugins › Add custom MCP server, kimlik doğrulama "No authentication".
-- **Gemini CLI:** `gemini mcp add --transport http samsun-ulasim https://samsun-ulasim.ytalharabaci.workers.dev/mcp`
+- **Gemini CLI:** `gemini mcp add --transport http samsun-ulasim https://samsunulasim.com/mcp`
 
-Adım adım anlatım uygulamanın [Duyurular](https://samsun-ulasim.ytalharabaci.workers.dev/duyurular) sayfasında.
+Adım adım anlatım uygulamanın [Duyurular](https://samsunulasim.com/duyurular) sayfasında.
 
 ## Mimari
 

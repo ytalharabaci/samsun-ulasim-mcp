@@ -2,7 +2,7 @@
 
 Samsun toplu taşıma verisini (otobüs, tramvay, teleferik, havalimanı servisi, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır. Veri D1'de durur ve Access ile korunan bir yönetim panelinden düzenlenir.
 
-Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel: `/admin`) · Staging: https://samsun-ulasim-staging.ytalharabaci.workers.dev
+Canlı adres: https://samsunulasim.com (MCP: `/mcp`, panel: `/admin`; eski https://samsun-ulasim.ytalharabaci.workers.dev de açık, sayfalar canonical ile alan adına işaret eder). İletişim: bilgi@samsunulasim.com · Staging: https://samsun-ulasim-staging.ytalharabaci.workers.dev
 
 ## Bu proje ne için var
 
@@ -58,6 +58,7 @@ Kimlikler tek yerde: `resources.js` (`cloudflare.config.ts`, `scripts/*.js` ve `
 | Kaynak | Production | Staging |
 |---|---|---|
 | Worker | `samsun-ulasim` | `samsun-ulasim-staging` |
+| Alan adı | `samsunulasim.com` (Custom Domain, `resources.js` `domains`; workers.dev de açık) | yok (yalnızca workers.dev) |
 | D1 (EEUR) | `samsun-ulasim` (`6d7567ee-…`) | `samsun-ulasim-staging` (`b0ae7252-…`) |
 | R2 | `samsun-ulasim-files` (ortak): `pdfs/`, `data/bundle.json`, `snapshots/`, `backups/`, `images/` | aynı bucket, `staging/` önekiyle; `pdfs/` ortak |
 | Analytics Engine | `samsun_ulasim_events` | `samsun_ulasim_events_staging` |
@@ -97,6 +98,7 @@ samsun-ulasim-mcp/
 │   ├── seed-remote.js            # uzak D1'e bundle yükler (cf d1 raw, Access gerekmez); --only-airport, --local
 │   ├── seed-content.js           # başlangıç duyuruları + SSS (data/content/) → D1, kapak görselleri → R2
 │   ├── migrate.js                # D1 migrasyonları, hedef ortama göre
+│   ├── seo.js                    # robots.txt + sitemap.xml üreticisi (vite.config.js build'de çağırır), testli
 │   └── smoke-remote.js  smoke-lib.js  # yayın sonrası smoke (CI), saf MCP ayrıştırıcısı testli
 ├── worker/
 │   ├── index.js                  # Hono app: /api, /api/admin, /mcp, /pdf/:file, /img/…
@@ -123,7 +125,7 @@ samsun-ulasim-mcp/
 │       ├── AdminApp.jsx  api.js  util.js  ui.jsx
 │       ├── pages/ Overview  Lines  LineEdit  Stops  Tariffs  TramStations  Airport  Announcements  Faq  Analytics
 │       └── parts/ LineForm  CableCarForm  TripForm  StopsEditor  StopSearch  StopForm  StopMap  AnnouncementForm  DeparturesEditor  TariffTable  RulesForm  DailyChart  daily.js
-├── public/                       # ikonlar (pnpm icons), robots.txt
+├── public/                       # ikonlar (pnpm icons), .well-known/security.txt (robots.txt ve sitemap.xml build'de üretilir)
 └── test/                         # Vitest; e2e/offline-smoke.js (playwright-cli)
 ```
 
@@ -187,10 +189,17 @@ Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını an
 - `/api/admin/stops` (Access): `GET ?q=&page=` (50'şer, hat sayısıyla), `GET /:code` (kullanan hatlarla), `POST` (5 haneli benzersiz kod, 409), `PUT /:code`, `DELETE /:code` (hatta ya da başlangıç/bitiş durağı olarak kullanılıyorsa 409 + hatlar).
 - `/api/admin/content` (Access): duyurular `GET/POST /announcements`, `GET/PUT/DELETE /announcements/:id`, `PUT/DELETE /announcements/:id/image` (multipart, JPEG/PNG/WebP, ≤ 1 MB; silmede R2 görseli de gider); SSS `GET /faq`, `PUT /faq` (tüm liste sırasıyla, tek batch).
 
+## Alan adı ve indeksleme
+
+- Asıl adres `TARGETS.production.url` (`https://samsunulasim.com`). Build bunu `VITE_SITE_URL` olarak gömer; her sayfa `<link rel="canonical">` ve `og:url`'ü bu adrese çevirir (`setCanonical`), workers.dev kopyası indekslenmez.
+- `robots.txt` ve `sitemap.xml` build'de üretilir (`scripts/seo.js`): production'da `/admin`, `/api/`, `/mcp` kapalı, sitemap halka açık sayfalar + her hat (`/hat/:id`); staging'de `Disallow: /` ve sitemap yok.
+- İletişim: `bilgi@samsunulasim.com` (`nav.js` `CONTACT_EMAIL`, footer, Hakkında, `/.well-known/security.txt`). Gelen posta Cloudflare Email Routing ile yönlendirilir; hedef adres koda yazılmaz.
+- Access uygulaması alan adını da kapsamalı (`samsunulasim.com/admin`, `/api/admin`); yoksa smoke'taki panel kontrolü düşer.
+
 ## PWA ve çevrimdışı
 
 - Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları (`/api/timetable`, `/…/departures`, `/api/next`, `/api/cable-car`, `/api/airport/…`), duyurular ve SSS NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate, `/img/` CacheFirst.
-- `/admin`, `/api/admin`, `/mcp`, `/pdf`, `/img` navigasyonu service worker dışında. Panel chunk'ları (`AdminApp-*`, `StopMap-*`) önbelleğe alınmaz; panele yeni lazy chunk eklenirse `globIgnores`'a da ekle.
+- `/admin`, `/api/admin`, `/mcp`, `/pdf`, `/img`, `/robots.txt`, `/sitemap.xml`, `/.well-known/` navigasyonu service worker dışında. Panel chunk'ları (`AdminApp-*`, `StopMap-*`) önbelleğe alınmaz; panele yeni lazy chunk eklenirse `globIgnores`'a da ekle.
 - Workbox `urlPattern` fonksiyonları `toString` ile sw.js'e kopyalanır: dışarıdaki yardımcılara başvuramaz, kendi içinde tam olmalı.
 - Çevrimdışıyken de "sıradaki sefer" doğrudur: önbellekteki sefer tablosundan cihazın saatine (İstanbul saatine çevrilerek) göre hesaplanır. Veri, önbelleğe son yazıldığı andaki sürümdür.
 

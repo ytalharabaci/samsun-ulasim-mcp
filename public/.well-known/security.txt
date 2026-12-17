@@ -1,0 +1,6 @@
+Contact: mailto:bilgi@samsunulasim.com
+Contact: https://github.com/ytalharabaci/samsun-ulasim-mcp/security/advisories/new
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: tr, en
+Canonical: https://samsunulasim.com/.well-known/security.txt
+Policy: https://github.com/ytalharabaci/samsun-ulasim-mcp/blob/staging/SECURITY.md

@@ -16,6 +16,9 @@ export const NAV = [
 /** Projenin kaynak kodu (açık depo). */
 export const REPO_URL = "https://github.com/ytalharabaci/samsun-ulasim-mcp";
 
+/** İletişim adresi (samsunulasim.com alan adında). */
+export const CONTACT_EMAIL = "bilgi@samsunulasim.com";
+
 export const FOOTER_GROUPS = [
 	{
 		title: "Ulaşım",
