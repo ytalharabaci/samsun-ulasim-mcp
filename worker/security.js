@@ -6,7 +6,8 @@
 const CSP = [
 	"default-src 'self'",
 	"script-src 'self' https://static.cloudflareinsights.com", // Web Analytics beacon'ı (varsa)
-	"style-src 'self' 'unsafe-inline'", // Leaflet konumlandırmayı satır içi stille yapar
+	// Satır içi stil yok: Leaflet ve React stili JS ile (el.style) verir, CSP bunu engellemez.
+	"style-src 'self'",
 	"img-src 'self' data: https://tile.openstreetmap.org",
 	"connect-src 'self' https://cloudflareinsights.com",
 	"object-src 'none'",
@@ -23,6 +24,7 @@ export const SECURITY_HEADERS = {
 	"Referrer-Policy": "strict-origin-when-cross-origin",
 	"Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 	"Cross-Origin-Opener-Policy": "same-origin",
+	"Cross-Origin-Resource-Policy": "same-origin",
 };
 
 /** Hono middleware: Worker'ın ürettiği her yanıta başlıkları ekler (zaten varsa dokunmaz). */
