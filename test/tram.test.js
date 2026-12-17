@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headwayTable } from "../src/tram.js";
+import { headwayTable, stationGroups } from "../src/tram.js";
 
 const row = (fromTime, toTime, direction, segment, minutes, dayType = "hafta_ici") => ({ dayType, fromTime, toTime, direction, segment, minutes });
 
@@ -31,5 +31,30 @@ describe("headwayTable", () => {
 
 	it("verisi olmayan gün boş tablo döner", () => {
 		expect(headwayTable(rows, "cumartesi")).toEqual({ directions: [], ranges: [] });
+	});
+});
+
+describe("stationGroups", () => {
+	const s = (seq, name, zone) => ({ seq, name, zone });
+
+	it("ardışık aynı bölgedeki istasyonları sırayı bozmadan gruplar", () => {
+		const groups = stationGroups([s(1, "Yurtlar", "OMÜ Kampüsü"), s(2, "Tıp Fakültesi", "OMÜ Kampüsü"), s(3, "Körfez", "Atakum")]);
+		expect(groups.map((g) => [g.zone, g.stations.map((x) => x.seq)])).toEqual([
+			["OMÜ Kampüsü", [1, 2]],
+			["Atakum", [3]],
+		]);
+	});
+
+	it("bölgesi olmayan istasyonlar başlıksız grupta kalır", () => {
+		expect(stationGroups([s(1, "A", null), s(2, "B", "")])).toEqual([{ zone: null, stations: [s(1, "A", null), s(2, "B", "")] }]);
+	});
+
+	it("aynı bölge araya başka bölge girince yeni grup açar", () => {
+		const groups = stationGroups([s(1, "A", "X"), s(2, "B", "Y"), s(3, "C", "X")]);
+		expect(groups.map((g) => g.zone)).toEqual(["X", "Y", "X"]);
+	});
+
+	it("boş liste", () => {
+		expect(stationGroups([])).toEqual([]);
 	});
 });

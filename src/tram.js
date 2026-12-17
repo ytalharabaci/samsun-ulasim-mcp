@@ -40,3 +40,21 @@ export function headwayText(headway) {
 	const [lo, hi] = [Math.min(...mins), Math.max(...mins)];
 	return lo === hi ? `${lo} dakikada bir` : `${lo}–${hi} dakikada bir`;
 }
+
+/**
+ * İstasyonları sırayı bozmadan, ardışık aynı bölgeye göre gruplar (sayfada bölge başlıkları için).
+ * Bölgesi boş olanlar `zone: null` grubunda kalır.
+ * @template {{ zone?: string | null }} T
+ * @param {T[]} stations seq sırasında
+ * @returns {{ zone: string | null, stations: T[] }[]}
+ */
+export function stationGroups(stations) {
+	const groups = [];
+	for (const station of stations) {
+		const zone = station.zone || null;
+		const last = groups.at(-1);
+		if (last && last.zone === zone) last.stations.push(station);
+		else groups.push({ zone, stations: [station] });
+	}
+	return groups;
+}
