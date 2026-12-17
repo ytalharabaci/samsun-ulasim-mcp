@@ -1,3 +1,4 @@
+import { airportStatements } from "./airport-import.js";
 import { trNormalize } from "./search.js";
 
 // D1: statement başına en fazla 100 bağlı parametre.
@@ -10,7 +11,7 @@ const MAX_PARAMS = 100;
  * @param {string[]} cols
  * @param {unknown[][]} rows
  */
-function insertMany(db, table, cols, rows) {
+export function insertMany(db, table, cols, rows) {
 	const perStmt = Math.floor(MAX_PARAMS / cols.length);
 	const tuple = `(${cols.map(() => "?").join(",")})`;
 	const stmts = [];
@@ -135,6 +136,9 @@ export async function importBundle(db, bundle) {
 		...(Array.isArray(bundle.faq)
 			? [db.prepare("DELETE FROM faq"), ...insertMany(db, "faq", ["seq", "question", "answer"], bundle.faq.map((f) => [f.seq, f.question, f.answer]))]
 			: []),
+
+		// Havalimanı servisi (eski bundle'larda yok; o zaman mevcut veri kalır)
+		...(bundle.airport ? airportStatements(db, bundle.airport) : []),
 
 		// Teleferik çalışma saatleri (eski bundle'larda yok; o zaman mevcut değerler kalır)
 		...(bundle.cableCar?.open && bundle.cableCar?.close

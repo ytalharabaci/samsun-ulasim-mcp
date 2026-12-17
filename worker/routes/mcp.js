@@ -3,6 +3,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { fareForPlan, findLines, lineDetail, resolveLines, tariff } from "../services.js";
 import { departures } from "../timetable.js";
+import { registerAirportTools } from "./mcp-airport.js";
 import { registerAnnouncementTools } from "./mcp-announcements.js";
 import { cableCarText, READ_ONLY, reply, tl, tool } from "./mcp-shared.js";
 import { getCatalog } from "../db.js";
@@ -178,6 +179,7 @@ function createServer(env, origin) {
 	);
 
 	registerAnnouncementTools(server, env, origin);
+	registerAirportTools(server, env);
 
 	return server;
 }

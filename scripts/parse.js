@@ -4,6 +4,7 @@ import { load } from "cheerio";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildAirport } from "./parse-airport.js";
 
 const DAY_BLOCKS = { haftaIciContent: "hafta_ici", cumartesiContent: "cumartesi", pazarContent: "pazar" };
 
@@ -232,6 +233,8 @@ export function buildBundle(dir) {
 	const { tariffs, transferRules } = parseTariffPage(read("ucret-tarifeleri.html"));
 	const tramHeadways = parseTramPage(read("tramvay.html"));
 	const cableCar = parseCableCarPage(read("teleferik.html"));
+	// Havalimanı servisi ayrı bir siteden (Samair), kendi snapshot klasöründe
+	const airport = buildAirport(join(dir, "..", "samair-snapshot"));
 	const listFiles = readdirSync(dir)
 		// Windows'ta "?" dosya adında olamadığı için wget onu U+F03F ile değiştirmiş; ikisini de kabul et
 		.filter((f) => /^otobusler([?].*)?\.html$/.test(f) && !f.includes("${"))
@@ -287,6 +290,7 @@ export function buildBundle(dir) {
 		transferRules,
 		tramHeadways,
 		cableCar,
+		...(airport && { airport }),
 		report,
 	};
 }
