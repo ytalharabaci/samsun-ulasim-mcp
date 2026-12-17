@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { HomeHero } from "../components/home/HomeHero.jsx";
 import { ModePhotos } from "../components/home/ModePhotos.jsx";
 import { AnnouncementCard } from "../components/content/AnnouncementCard.jsx";
+import { InstallCard } from "../components/InstallCard.jsx";
 import { ErrorNotice } from "../components/ui/EmptyState.jsx";
 import { LineBadge } from "../components/ui/LineBadge.jsx";
 import { LineRow } from "../components/ui/LineRow.jsx";
@@ -25,6 +26,7 @@ export default function Home() {
 			<div className="mx-auto grid max-w-page gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-10 lg:px-6 lg:py-10">
 				<div className="space-y-8">
 					<TramNowStrip />
+					<InstallCard />
 					<ModePhotos />
 					<FavoriteLines />
 				</div>
