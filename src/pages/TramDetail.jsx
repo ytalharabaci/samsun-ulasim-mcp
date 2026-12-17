@@ -7,7 +7,7 @@ import { Skeleton } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
 import { TRAM_GROUP } from "../lines.js";
 import { DAYS, tl, useAsync, useDayParam, useMinuteTick } from "../lib.js";
-import { headwayTable, headwayText } from "../tram.js";
+import { headwayTable, headwayText, stationGroups } from "../tram.js";
 
 const range = ({ min, max }) => (min === max ? `${min} dk` : `${min}–${max} dk`);
 
@@ -97,14 +97,22 @@ export default function TramDetail() {
 				{!info.data ? (
 					<Skeleton className="h-24 w-full" />
 				) : info.data.stations.length ? (
-					<ol className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-						{info.data.stations.map((s) => (
-							<li key={s.seq} className="flex gap-3 py-1">
-								<span className="w-6 shrink-0 text-right text-muted tabular-nums">{s.seq}</span>
-								{s.name}
-							</li>
+					<div className="space-y-5">
+						<p className="text-sm text-ink-2">Yurtlar'dan Stadyum'a doğru sıralı. Sıra numaraları ücret kademesi değildir.</p>
+						{stationGroups(info.data.stations).map((g) => (
+							<section key={g.stations[0].seq} aria-label={g.zone ?? undefined}>
+								{g.zone && <h3 className="mb-1 font-bold text-ink">{g.zone}</h3>}
+								<ol className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+									{g.stations.map((s) => (
+										<li key={s.seq} className="flex gap-3 py-1">
+											<span className="w-6 shrink-0 text-right text-muted tabular-nums">{s.seq}</span>
+											{s.name}
+										</li>
+									))}
+								</ol>
+							</section>
 						))}
-					</ol>
+					</div>
 				) : (
 					<p className="text-ink-2">İstasyon listesi henüz eklenmedi.</p>
 				)}

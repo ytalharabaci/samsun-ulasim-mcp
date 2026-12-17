@@ -147,7 +147,7 @@ D1 sınırları: ifade başına 100 bağlı parametre ve 100 KB SQL; `batch()` t
 - **Kaynak:** 80 hat, 1.481 durak, 4.417 sefer. Hat detay sayfalarında gömülü GeoJSON ve sıralı durak işaretleri var; harita bunlardan.
 - **Hat ücreti genel tarifeyi ezer.** 0,00 TL olan ücret "yayımlanmamış" sayılır, genel tarifeye düşülür.
 - **Aktarma kuralı:** kaynak sitedeki iki metin çelişiyordu, birleştirildi. İlk binişten sonraki 60 dk içinde ilk aktarma ücretsiz, daha pahalı hatta geçilirse fark alınır. Diğer aktarmalar 9,00 TL. Parametreler panelden değişir.
-- **Tramvay:** sitede istasyon listesi ve sefer saati yok, yalnızca saat aralığına göre sefer sıklığı var. "Sıradaki" sıklıktan hesaplanır. Ücret kademeyle (1-24, 1-42, kampüs) seçilir. İstasyonlar panelden girilir.
+- **Tramvay:** sitede istasyon listesi ve sefer saati yok, yalnızca saat aralığına göre sefer sıklığı var. "Sıradaki" sıklıktan hesaplanır. Ücret kademeyle (1-24, 1-42, kampüs) seçilir. İstasyonlar (43, Yurtlar → Stadyum, bölgeleriyle) `data/content/tram-stations.sql`'den `node scripts/run-sql.js` ile yüklendi; koordinatlar boş, düzeltmeler panelden. Sıra numarası ücret kademesi değildir.
 - **Sefer saati olmayan gün** boş liste olarak tutulur. Arayüz: "Bu gün için sefer bilgisi yayımlanmamış."
 - Bilinen veri hatası: 32582 kodlu durak iki farklı adla geçiyor. Panelden düzeltilebilir.
 
