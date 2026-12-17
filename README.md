@@ -79,13 +79,13 @@ Panel (Access)┘        ├─> R2: PDF'ler, kapak görselleri, yedekler
 ## CI/CD ve güvenlik
 
 ```text
-özellik dalı ──PR──> staging ──(test, migrasyon, deploy, smoke, ZAP)──PR──> main ──(onay)──> production
+özellik dalı ──PR──> staging ──(test, migrasyon, deploy, smoke, ZAP)──PR──> production ──(onay)──> canlı
 ```
 
 - Doğrudan push kapalı. Her değişiklik PR'la gelir ve 8 zorunlu kontrolden geçer: PR kaynağı, test ve build, deploy önizlemesi, Gitleaks, bağımlılık incelemesi, `pnpm audit`, CodeQL (JS ve Actions).
 - `staging`'e merge: staging D1'ine migrasyon, deploy, smoke testi (MCP'den gerçek bir ücret hesabı dahil) ve OWASP ZAP baseline taraması.
-- `main`'e merge: production ortamı elle onay bekler, ardından migrasyon, deploy ve smoke.
-- CycloneDX SBOM ve main'de imzalı attestation; Dependabot güncellemeleri staging'e açılır.
+- `production`'a merge: production ortamı elle onay bekler, ardından migrasyon, deploy ve smoke.
+- CycloneDX SBOM ve production'da imzalı attestation; Dependabot güncellemeleri staging'e açılır.
 - Güvenlik başlıkları (CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP, CORP) statik dosyalara ve Worker yanıtlarına aynı biçimde eklenir; bir test ikisinin eşit kaldığını denetler.
 
 Ayrıntılar: [docs/ci-cd.md](docs/ci-cd.md), [SECURITY.md](SECURITY.md).

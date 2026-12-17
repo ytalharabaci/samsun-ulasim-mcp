@@ -1,4 +1,4 @@
-# Güncelleme PR'ları staging'e açılır; production'a normal akışla (staging → main PR'ı) geçer.
+# Güncelleme PR'ları staging'e açılır; production'a normal akışla (staging → production PR'ı) geçer.
 version: 2
 updates:
   - package-ecosystem: npm # pnpm-lock.yaml'ı okur
