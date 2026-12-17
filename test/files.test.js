@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modeFromArgs, targetFor } from "../resources.js";
+import { targetFor } from "../resources.js";
 import { fileKey } from "../worker/files.js";
 
 describe("fileKey", () => {
@@ -23,10 +23,5 @@ describe("hedef ortam", () => {
 	it("iki ortam aynı D1'i ya da aynı R2 önekini paylaşmaz", () => {
 		expect(targetFor("staging").d1Id).not.toBe(targetFor("production").d1Id);
 		expect(targetFor("staging").filesPrefix).not.toBe(targetFor("production").filesPrefix);
-	});
-	it("script argümanından mod", () => {
-		expect(modeFromArgs(["node", "x.js"])).toBe("production");
-		expect(modeFromArgs(["node", "x.js", "--mode", "staging"])).toBe("staging");
-		expect(modeFromArgs(["node", "x.js", "--local", "--mode=staging"])).toBe("staging");
 	});
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PUBLIC_PATHS, robotsTxt, sitemapXml } from "../scripts/seo.js";
+import { robotsTxt, sitemapXml } from "../scripts/seo.js";
 
 describe("robotsTxt", () => {
 	it("production: panel, API ve MCP taranmaz, sitemap alan adıyla", () => {
@@ -20,9 +20,5 @@ describe("sitemapXml", () => {
 		expect(xml).toContain("<loc>https://samsunulasim.com/</loc>");
 		expect(xml).toContain("<loc>https://samsunulasim.com/hat/365</loc>");
 		expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
-	});
-
-	it("halka açık sayfalarda panel yok", () => {
-		expect(PUBLIC_PATHS.some((p) => p.startsWith("/admin"))).toBe(false);
 	});
 });

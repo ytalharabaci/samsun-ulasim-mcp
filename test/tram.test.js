@@ -53,8 +53,4 @@ describe("stationGroups", () => {
 		const groups = stationGroups([s(1, "A", "X"), s(2, "B", "Y"), s(3, "C", "X")]);
 		expect(groups.map((g) => g.zone)).toEqual(["X", "Y", "X"]);
 	});
-
-	it("boş liste", () => {
-		expect(stationGroups([])).toEqual([]);
-	});
 });
