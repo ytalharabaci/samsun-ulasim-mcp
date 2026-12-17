@@ -1,24 +1,33 @@
 import { bindings, defineConfig } from "cf/config";
 
+import { BUCKET, targetFor } from "./resources.js";
 import * as entrypoint from "./worker/index.js" with { type: "cf-worker" };
 
-export default defineConfig({
-	worker: {
-		name: "samsun-ulasim",
-		entrypoint,
-		compatibilityDate: "2026-12-08",
-		observability: { enabled: true },
-		assets: {
-			notFoundHandling: "single-page-application",
-			// API, MCP, PDF ve görsel istekleri statik dosyalara düşmeden Worker'a gider.
-			runWorkerFirst: ["/api/*", "/mcp", "/mcp/*", "/pdf/*", "/img/*"],
+// Mod başına ortam: `cf deploy` = production, `cf deploy --mode staging` = staging.
+// Kaynak kimlikleri resources.js'te; burada yalnızca bağlanır.
+export default defineConfig(({ mode }) => {
+	const target = targetFor(mode);
+	return {
+		worker: {
+			name: target.worker,
+			entrypoint,
+			compatibilityDate: "2026-12-08",
+			observability: { enabled: true },
+			assets: {
+				notFoundHandling: "single-page-application",
+				// API, MCP, PDF ve görsel istekleri statik dosyalara düşmeden Worker'a gider.
+				runWorkerFirst: ["/api/*", "/mcp", "/mcp/*", "/pdf/*", "/img/*"],
+			},
+			env: {
+				DB: bindings.d1({ id: target.d1Id, name: target.d1Name }),
+				// R2 ortak: staging yazdığı anahtarlara FILES_PREFIX ekler (worker/files.js)
+				FILES: bindings.r2({ name: BUCKET }),
+				FILES_PREFIX: bindings.text(target.filesPrefix),
+				EVENTS: bindings.analyticsEngineDataset({ name: target.dataset }),
+				EVENTS_DATASET: bindings.text(target.dataset),
+				// Panelin analitik sorguları: Worker'ın kendi hesabına bağlı, API token gerektirmez.
+				ANALYTICS_SQL: bindings.analyticsSql({ dev: { remote: true } }), // yerelde de gerçek veriyi okur (salt okuma)
+			},
 		},
-		env: {
-			DB: bindings.d1({ id: "6d7567ee-ef78-4c64-9a74-3e6c542d1e42", name: "samsun-ulasim" }),
-			FILES: bindings.r2({ name: "samsun-ulasim-files" }),
-			EVENTS: bindings.analyticsEngineDataset({ name: "samsun_ulasim_events" }),
-			// Panelin analitik sorguları: Worker'ın kendi hesabına bağlı, API token gerektirmez.
-			ANALYTICS_SQL: bindings.analyticsSql({ dev: { remote: true } }), // yerelde de gerçek veriyi okur (salt okuma)
-		},
-	},
+	};
 });

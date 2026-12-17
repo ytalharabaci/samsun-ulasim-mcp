@@ -1,0 +1,6 @@
+# OWASP ZAP baseline kuralları: <kural id>	<IGNORE|INFO|WARN|FAIL>	<gerekçe>
+# Listede olmayan her uyarı WARN'dır ve fail_action açık olduğu için işi kırmızı yapar.
+10020	FAIL	Clickjacking koruması (frame-ancestors) zorunlu
+10021	FAIL	X-Content-Type-Options zorunlu
+10038	FAIL	Content-Security-Policy zorunlu
+10035	FAIL	Strict-Transport-Security zorunlu

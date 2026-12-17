@@ -1,0 +1,20 @@
+# Güncelleme PR'ları staging'e açılır; production'a normal akışla (staging → main PR'ı) geçer.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm-lock.yaml'ı okur
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

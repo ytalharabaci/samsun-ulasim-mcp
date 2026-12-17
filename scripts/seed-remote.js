@@ -7,15 +7,16 @@
 // Tek transaction değildir (komut satırı ~32 KB ile sınırlı). Script önce tabloları sildiği için
 // yarıda kalırsa baştan çalıştırmak güvenlidir.
 //
-// Kullanım: node scripts/seed-remote.js [bundle.json]
+// Kullanım: node scripts/seed-remote.js [bundle.json] [--mode staging]
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { modeFromArgs, targetFor } from "../resources.js";
 import { importBundle } from "../worker/importer.js";
 
-const DATABASE_ID = "6d7567ee-ef78-4c64-9a74-3e6c542d1e42";
+const DATABASE_ID = targetFor(modeFromArgs()).d1Id;
 const MAX_ARG = 30_000; // Windows CreateProcess sınırı 32 767 karakter
 
 /** Bağlı parametreyi SQL sabitine çevirir. */
@@ -76,7 +77,8 @@ function chunk(statements) {
 	return chunks.map((items) => `[${items.join(",")}]`);
 }
 
-const bundlePath = process.argv[2] ?? "data/parsed/bundle.json";
+const args = process.argv.slice(2);
+const bundlePath = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--mode") ?? "data/parsed/bundle.json";
 const db = recordingDb();
 const summary = await importBundle(db, JSON.parse(readFileSync(bundlePath, "utf8")));
 
