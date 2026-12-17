@@ -87,14 +87,14 @@ samsun-ulasim-mcp/
 ├── resources.js                  # iki ortamın Cloudflare kaynak kimlikleri
 ├── vite.config.js                # React + Cloudflare + PWA + opsiyonel Web Analytics
 ├── migrations/                   # 0001_init (hat verisi), 0002_content (duyurular, SSS)
-├── data/content/                 # örnek içerik: seed.sql + kapak görselleri (images/)
+├── data/content/                 # başlangıç içeriği: seed.sql (projeyi tanıtan duyurular, SSS) + kapak görselleri
 ├── data/parsed/bundle.json       # parse çıktısı (git'te), import birimi
 ├── samulas/                      # ham snapshot (git'e girmez; R2'de arşivi var)
 ├── scripts/
 │   ├── parse.js                  # snapshot → bundle.json
 │   ├── seed.js                   # yerel D1'e bundle yükler (panel import uç noktası üzerinden)
 │   ├── seed-remote.js            # uzak D1'e bundle yükler (cf d1 raw, Access gerekmez)
-│   ├── seed-content.js           # örnek duyurular + SSS (data/content/) → D1, kapak görselleri → R2
+│   ├── seed-content.js           # başlangıç duyuruları + SSS (data/content/) → D1, kapak görselleri → R2
 │   ├── migrate.js                # D1 migrasyonları, hedef ortama göre
 │   └── smoke-remote.js  smoke-lib.js  # yayın sonrası smoke (CI), saf MCP ayrıştırıcısı testli
 ├── worker/
@@ -209,7 +209,7 @@ Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `da
 | Snapshot'ı yeniden parse et | `pnpm parse` |
 | Yerel D1 kurulumu | `pnpm db:migrate:local`, sonra dev açıkken `pnpm seed` |
 | Uzak D1 kurulumu | `pnpm db:migrate:remote`, sonra `pnpm seed:remote` (staging: `db:migrate:staging`, `seed:staging`) |
-| Örnek duyurular + SSS | `node scripts/seed-content.js --local` (yerel) ya da `pnpm seed:content` (uzak, staging: `seed:content:staging`); içeriği sıfırlar |
+| Başlangıç duyuruları + SSS | `node scripts/seed-content.js --local` (yerel) ya da `pnpm seed:content` (uzak, staging: `seed:content:staging`); içeriği sıfırlar |
 | İkonları üret | `pnpm icons` (`public/icon.svg` → PNG'ler) |
 | Çevrimdışı smoke | `pnpm build && pnpm preview --port 4173`, sonra `pnpm smoke` |
 | Yayın | **PR akışıyla** (aşağıda). Elle gerekirse: `pnpm run deploy` / `pnpm run deploy:staging` (`pnpm deploy` pnpm'in kendi komutudur, `run` şart) |

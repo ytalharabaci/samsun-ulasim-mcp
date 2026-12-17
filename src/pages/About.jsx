@@ -20,7 +20,7 @@ function Section({ title, children }) {
 	);
 }
 
-/** Hakkında: sitenin ne olduğu, veri kaynağı, gizlilik ve Claude (MCP) ile kullanım. */
+/** Hakkında: sitenin ne olduğu, veri kaynağı, gizlilik ve yapay zekâ asistanlarıyla (MCP) kullanım. */
 export default function About() {
 	const health = useAsync(() => api.health(), []);
 	const dataDate = health.data?.dataDate;
@@ -65,8 +65,11 @@ export default function About() {
 					</ul>
 				</Section>
 
-				<Section title="Claude ile kullanın">
-					<p>Claude'a bu sunucuyu bağlayıp ulaşım sorularınızı doğal dille sorabilirsiniz. MCP sunucusunun adresi:</p>
+				<Section title="Yapay zekâ asistanınızla kullanın">
+					<p>
+						Claude, ChatGPT ya da Gemini CLI'a bu sunucuyu bağlayıp ulaşım sorularınızı doğal dille sorabilirsiniz. Hesap ya da anahtar
+						gerekmez. MCP sunucusunun adresi:
+					</p>
 					<p>
 						<code translate="no" className="block overflow-x-auto rounded-md border border-line bg-surface px-3 py-2 font-mono text-sm text-ink">
 							{mcpUrl}
@@ -78,6 +81,13 @@ export default function About() {
 							<li key={q}>“{q}”</li>
 						))}
 					</ul>
+					<p>
+						Her asistan için bağlanma adımları{" "}
+						<Link href="/duyurular" className="link">
+							duyurularda
+						</Link>
+						.
+					</p>
 				</Section>
 
 				<p>

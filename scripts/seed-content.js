@@ -1,5 +1,5 @@
-// Örnek içeriği (3 duyuru + SSS) D1'e, kapak görsellerini R2'ye yükler. Bir kez çalıştırılır;
-// sonrası panelden yönetilir. Tekrar çalıştırmak duyuruları ve SSS'yi örnek hâline döndürür.
+// Başlangıç içeriğini (projeyi tanıtan duyurular + SSS) D1'e, kapak görsellerini R2'ye yükler. Bir kez çalıştırılır;
+// sonrası panelden yönetilir. Tekrar çalıştırmak duyuruları ve SSS'yi başlangıç hâline döndürür.
 //
 // Kullanım: node scripts/seed-content.js [--local] [--mode staging]
 
@@ -31,4 +31,4 @@ const sql = readFileSync("data/content/seed.sql", "utf8")
 	.join("\n")
 	.trim();
 cf("d1", "raw", DATABASE_ID, `--sql=${sql}`);
-console.log(`D1: örnek duyurular ve SSS yüklendi (${target.d1Name}, ${local.length ? "yerel" : "uzak"}).`);
+console.log(`D1: duyurular ve SSS yüklendi (${target.d1Name}, ${local.length ? "yerel" : "uzak"}).`);
