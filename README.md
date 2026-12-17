@@ -12,6 +12,7 @@ Hepsi tek bir Cloudflare Worker'da çalışır.
 |---|---|
 | Uygulama | https://samsunulasim.com |
 | MCP sunucusu | `https://samsunulasim.com/mcp` |
+| Yönetim paneli (Access) | https://admin.samsunulasim.com/admin |
 | Staging | https://staging.samsunulasim.com |
 
 > Resmi uygulama değildir. Kamuya açık sefer ve ücret bilgilerinden derlenmiştir.

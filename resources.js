@@ -1,7 +1,7 @@
 // Cloudflare kaynakları, ortam (mod) başına. cloudflare.config.ts ve scripts/*.js buradan okur;
 // kimlikler tek yerde durur. Bunlar gizli değildir (hesap dışında işe yaramaz), secret'lar burada yok.
 
-/** @typedef {{ worker: string, d1Id: string, d1Name: string, dataset: string, filesPrefix: string, url: string, domains: string[], limitNamespaces: { api: string, mcp: string } }} Target */
+/** @typedef {{ worker: string, d1Id: string, d1Name: string, dataset: string, filesPrefix: string, url: string, adminUrl: string, domains: string[], limitNamespaces: { api: string, mcp: string } }} Target */
 
 export const BUCKET = "samsun-ulasim-files"; // iki ortamda ortak; staging kendi önekiyle yazar
 
@@ -15,7 +15,9 @@ export const TARGETS = {
 		filesPrefix: "",
 		// Asıl adres. workers.dev adresi de açık kalır (eski MCP bağlantıları bozulmasın); sayfalar canonical ile buraya işaret eder.
 		url: "https://samsunulasim.com",
-		domains: ["samsunulasim.com"],
+		// Yönetim paneli ayrı host'ta (aynı Worker). Sitedeki /admin buraya yönlenir (scripts/redirect-rules.js).
+		adminUrl: "https://admin.samsunulasim.com",
+		domains: ["samsunulasim.com", "admin.samsunulasim.com"],
 		// İstek sınırı sayaçları; hesap içinde benzersiz tam sayı. Ortamlar sayaç paylaşmasın diye ayrı.
 		limitNamespaces: { api: "1101", mcp: "1102" },
 	},
@@ -27,7 +29,9 @@ export const TARGETS = {
 		filesPrefix: "staging/",
 		// workers.dev adresi de açık kalır. Staging indekslenmez (robots.txt: Disallow: /).
 		url: "https://staging.samsunulasim.com",
-		domains: ["staging.samsunulasim.com"],
+		// admin.staging… değil: ücretsiz sertifika yalnızca tek seviye alt alan adını kapsar.
+		adminUrl: "https://staging-admin.samsunulasim.com",
+		domains: ["staging.samsunulasim.com", "staging-admin.samsunulasim.com"],
 		limitNamespaces: { api: "2101", mcp: "2102" },
 	},
 };
