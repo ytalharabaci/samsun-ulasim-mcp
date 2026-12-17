@@ -66,9 +66,16 @@ export function resolveQueryTime({ at, day, now = new Date() } = {}) {
 		if (Number.isNaN(d.getTime())) throw new Error(`Geçersiz zaman: ${at}`);
 		clock = istanbulClock(d);
 	}
-	if (day) clock = { ...clock, dayType: day, weekday: day === "cumartesi" ? 6 : day === "pazar" ? 0 : 1 };
-	return clock;
+	return day ? withDay(clock, day) : clock;
 }
+
+/** Gün tipini elle seçer ("cumartesi tarifesine göre"); ertesi gün hesabı için haftanın günü de değişir. @param {DayType} day */
+export const withDay = (clock, day) => ({ ...clock, dayType: day, weekday: day === "cumartesi" ? 6 : day === "pazar" ? 0 : 1 });
+
+export const DAY_LABEL = { hafta_ici: "Hafta içi", cumartesi: "Cumartesi", pazar: "Pazar" };
+
+/** Yanıtlardaki referans an ("saat X itibarıyla"). */
+export const whenOf = (clock) => ({ date: clock.date, time: clock.time, dayType: clock.dayType, dayLabel: DAY_LABEL[clock.dayType], timezone: TZ });
 
 /** Ertesi günün gün tipi. @param {number} weekday */
 export const nextDayType = (weekday) => dayTypeOf((weekday + 1) % 7);
@@ -92,6 +99,34 @@ export function nextDepartures(schedule, clock, limit = 5) {
 		}
 	}
 	return out.slice(0, limit);
+}
+
+/**
+ * Tüm hatların sıradaki seferi: bugünün kalan ilki, yoksa ertesi günün ilki. Seferi olmayan hat sonuçta yer almaz.
+ * @param {Record<string, Record<DayType, string[]>>} schedules hat ID'si → gün tipine göre saatler
+ * @param {{ minutes: number, weekday: number, dayType: DayType }} clock
+ */
+export function nextForAll(schedules, clock) {
+	const next = {};
+	for (const [id, schedule] of Object.entries(schedules)) {
+		const [first] = nextDepartures(schedule, clock, 1);
+		if (first) next[id] = first;
+	}
+	return next;
+}
+
+/**
+ * Teleferik açık mı? Açılış dahil, kapanış hariç. inMinutes: açıksa kapanışa, kapalıysa açılışa kalan dakika.
+ *
+ * @param {{ open: string | null, close: string | null }} hours
+ * @param {{ minutes: number }} clock
+ */
+export function cableCarStatusAt({ open, close }, clock) {
+	if (!open || !close) return { running: false, open: null, close: null, unknown: true };
+	const [from, to] = [toMinutes(open), toMinutes(close)];
+	if (from <= clock.minutes && clock.minutes < to) return { running: true, open, close, inMinutes: to - clock.minutes };
+	const opensToday = clock.minutes < from;
+	return { running: false, open, close, opensToday, inMinutes: opensToday ? from - clock.minutes : 1440 - clock.minutes + from };
 }
 
 /**

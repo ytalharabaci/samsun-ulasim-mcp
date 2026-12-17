@@ -1,6 +1,6 @@
 # Samsun Ulaşım
 
-Samsun'daki otobüs ve tramvay hatlarının sefer saatlerini, güzergâhlarını ve aktarmalı ücretlerini üç yoldan sunan bir demo proje:
+Samsun'daki otobüs, tramvay, teleferik, havalimanı servisi ve feribot hatlarının sefer saatlerini, güzergâhlarını ve aktarmalı ücretlerini üç yoldan sunan bir demo proje:
 
 - **MCP sunucusu:** Claude, ChatGPT ya da Gemini CLI'a bağlanır; "Atakent'ten Üniversite'ye nasıl giderim, kaça mal olur?" sorusunun cevabı bu sunucudan gelir.
 - **REST API:** aynı iş mantığı, JSON olarak.
@@ -10,9 +10,10 @@ Hepsi tek bir Cloudflare Worker'da çalışır.
 
 | | Adres |
 |---|---|
-| Uygulama | https://samsun-ulasim.ytalharabaci.workers.dev |
-| MCP sunucusu | `https://samsun-ulasim.ytalharabaci.workers.dev/mcp` |
-| Staging | https://samsun-ulasim-staging.ytalharabaci.workers.dev |
+| Uygulama | https://samsunulasim.com |
+| MCP sunucusu | `https://samsunulasim.com/mcp` |
+| Yönetim paneli (Access) | https://admin.samsunulasim.com/admin |
+| Staging | https://staging.samsunulasim.com |
 
 > Resmi uygulama değildir. Kamuya açık sefer ve ücret bilgilerinden derlenmiştir.
 
@@ -37,9 +38,10 @@ ChatGPT'ye bağlı sunucuya doğal dille sorulan iki soru. İlkinde model aktarm
 |---|---|
 | `search_lines` | Hat kodu, adı, durak ya da önemli bir yer adıyla hat arar. |
 | `get_line` | Hat ayrıntısı: güzergâhın başı ve sonu, duraklar, önemli yerler, ücret. |
-| `get_next_departures` | İstanbul saatine göre sıradaki seferler; tramvay için sefer sıklığı. |
+| `get_next_departures` | İstanbul saatine göre sıradaki seferler; tramvay için sefer sıklığı, teleferik için açık/kapalı durumu, feribot için iki yönün kalkışları. |
 | `calculate_fare` | Aktarmalı bir yolculuğun toplam ücreti, adım adım ve uygulanan kuralla. |
-| `get_fare_tariff` | Genel tarife ve aktarma kuralı. |
+| `get_fare_tariff` | Genel tarife (otobüs, tramvay, teleferik, feribot, gezi gemileri) ve aktarma kuralı. |
+| `get_airport_shuttle` | Havalimanı servisi: binilecek durak, ücret ve uçuşlara göre sıradaki servisler. |
 | `get_announcements` | Yayındaki duyurular, istenirse bir hatla sınırlı. |
 
 ### Bağlanma
@@ -48,9 +50,9 @@ Sunucu kimlik doğrulama istemez (Streamable HTTP, stateless).
 
 - **Claude:** Ayarlar › Bağlayıcılar › Özel bağlayıcı ekle, adres olarak `…/mcp`.
 - **ChatGPT:** chatgpt.com/plugins › Add custom MCP server, kimlik doğrulama "No authentication".
-- **Gemini CLI:** `gemini mcp add --transport http samsun-ulasim https://samsun-ulasim.ytalharabaci.workers.dev/mcp`
+- **Gemini CLI:** `gemini mcp add --transport http samsun-ulasim https://samsunulasim.com/mcp`
 
-Adım adım anlatım uygulamanın [Duyurular](https://samsun-ulasim.ytalharabaci.workers.dev/duyurular) sayfasında.
+Adım adım anlatım uygulamanın [Duyurular](https://samsunulasim.com/duyurular) sayfasında.
 
 ## Mimari
 
@@ -75,6 +77,30 @@ Panel (Access)┘        ├─> R2: PDF'ler, kapak görselleri, yedekler
 | Arayüz | React 19, Vite, wouter, Tailwind v4, Leaflet |
 | PWA | vite-plugin-pwa (Workbox) |
 | Test | Vitest, playwright-cli (çevrimdışı smoke) |
+
+## Kaynak kullanımı
+
+Proje Cloudflare'in ücretsiz planında çalışıyor. Bu planda günlük sınırlar var: Workers için 100.000 istek, D1 için 5 milyon okunan ve 100.000 yazılan satır, Analytics Engine için 100.000 veri noktası. Hedef bu sınırların olabildiğince küçük bir kısmını kullanmak.
+
+**Sayfalar ve görseller Worker'ı çalıştırmaz.** Worker'a yalnızca `/api`, `/mcp`, `/pdf` ve `/img` istekleri ulaşır; uygulama kabuğu doğrudan statik dosyalardan gelir.
+
+**"Şu an" tarayıcıda hesaplanır.** Sefer tablosu, tramvay sıklığı, teleferik saatleri ve havalimanı seferleri sayfa açılırken bir kez alınır. Bundan sonra tarayıcı "sıradaki sefer"i her dakika başında kendisi hesaplar. Bunun için sunucudaki saf fonksiyonların aynısını kullanır (`worker/time.js`, `src/now.js`), dolayısıyla mantık iki yerde yazılmaz. Tüm hatların sefer tablosu sıkıştırılmış hâlde 4,7 KB tutuyor.
+
+**Değişmeyen veri yeniden gönderilmez.** Veri yalnızca panelden yazılınca değişir ve her yazma bir sürüm numarasını artırır. Bu numara ETag olarak kullanılır. Tarayıcı elindeki sürümü sorar; sürüm değişmediyse `304` döner ve D1'e hiç gidilmez. Panelde yapılan bir değişiklik bir sonraki açılışta hemen görünür.
+
+**Sorgular bellekten cevaplanır.** Katalog ve sefer tablosu Worker'ın belleğinde, veri sürümüne bağlı olarak tutulur. "Tüm hatların sıradaki seferi" artık D1'i taramaz.
+
+**Kötüye kullanım sınırlanır.** Halka açık API'de ziyaretçi başına dakikada 120, MCP'de 60 istek sınırı var (Workers Rate Limiting). Sınırı aşan istek `429` alır ve D1'e ya da analitiğe ulaşmaz. MCP istek gövdesi en fazla 64 KB olabilir.
+
+Ölçümler yerel build'de alındı. D1 satırları sorgu meta verisinden, istekler tarayıcının Performance kaydından sayıldı:
+
+| | Önce | Sonra |
+|---|---|---|
+| Hat sayfası (liste + detay) açık dururken API isteği | dakikada 3, saatte 180 | açılışta bir kez, sonra 0 |
+| Ana sayfa açık dururken (tramvay şeridi) | dakikada 1 | açılışta bir kez, sonra 0 |
+| Tramvay, teleferik ve havalimanı sayfaları açık dururken | dakikada 1 | açılışta bir kez, sonra 0 |
+| `/api/next` çağrısı başına okunan D1 satırı | 8.834 | 0 (tablo isolate başına bir kez okunur: 4.417 satır) |
+| Değişmemiş veriyi yeniden doğrulama | gövde yeniden gönderilir | `304`, gövde yok, D1 okuması yok |
 
 ## CI/CD ve güvenlik
 

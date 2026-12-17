@@ -12,7 +12,11 @@ import AnnouncementDetail from "./pages/AnnouncementDetail.jsx";
 import Announcements from "./pages/Announcements.jsx";
 import Documents from "./pages/Documents.jsx";
 import Faq from "./pages/Faq.jsx";
+import Airport from "./pages/Airport.jsx";
+import CableCar from "./pages/CableCar.jsx";
+import Sea from "./pages/Sea.jsx";
 import Home from "./pages/Home.jsx";
+import { setCanonical } from "./lib.js";
 
 // Yönetim paneli ayrı bir chunk: halka açık bundle panel kodunu taşımaz.
 const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
@@ -40,6 +44,7 @@ function PublicApp() {
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
+		setCanonical(path);
 	}, [path]);
 
 	return (
@@ -60,6 +65,9 @@ function PublicApp() {
 				) : (
 					<Switch>
 						<Route path="/" component={Home} />
+						<Route path="/teleferik" component={CableCar} />
+						<Route path="/deniz" component={Sea} />
+						<Route path="/havalimani" component={Airport} />
 						<Route path="/ucret" component={FareCalc} />
 						<Route path="/favoriler" component={Favorites} />
 						<Route path="/duyurular" component={Announcements} />

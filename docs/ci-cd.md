@@ -13,7 +13,7 @@ Kod üç ortamdan geçer. Hiçbir dala doğrudan push edilemez; her değişiklik
 1. `staging`'den dal açın, değişikliği yapın, PR'ı `staging`'e açın.
 2. PR'da 8 zorunlu kontrol koşar: PR kaynağı, Test ve build, Deploy önizlemesi, Gitleaks, Bağımlılık incelemesi, pnpm audit, CodeQL (javascript-typescript), CodeQL (actions).
 3. Yeşilse merge edin (yalnızca merge commit). `deploy-staging.yml` staging D1'ine migrasyonu uygular, staging Worker'ı yayınlar, smoke testini ve OWASP ZAP taramasını çalıştırır.
-4. Staging'de kontrol edin (UAT): https://samsun-ulasim-staging.ytalharabaci.workers.dev
+4. Staging'de kontrol edin (UAT): https://staging.samsunulasim.com
 5. `staging` → `production` PR'ı açın (`gh pr create --base production --head staging`), kontroller yeşilse merge edin.
 6. `deploy-production.yml` "production" ortamında onay bekler. Actions sekmesinden **Review deployments → Approve** deyin; production migrasyonu, deploy ve smoke koşar.
 

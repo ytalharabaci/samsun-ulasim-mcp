@@ -4,6 +4,8 @@ import { load } from "cheerio";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { trNormalize } from "../worker/search.js";
+import { buildAirport } from "./parse-airport.js";
 
 const DAY_BLOCKS = { haftaIciContent: "hafta_ici", cumartesiContent: "cumartesi", pazarContent: "pazar" };
 
@@ -138,6 +140,19 @@ export function parseTariffPage(html) {
 			for (const [label, full, reduced] of rows) {
 				if (tiers[label]) tariffs.push({ mode: "otobus", tier: tiers[label], label, full: toNumber(full), reduced: toNumber(reduced) });
 			}
+		} else if (/^Teleferik/i.test(head)) {
+			// Kaynakta üç kart tipi var; tam ve eğitim tek satırın tam/indirimli değeri olur, ücretsiz kart ayrı satır.
+			const fare = (re) => toNumber(rows.find(([label]) => re.test(label ?? ""))?.[1] ?? "");
+			tariffs.push(
+				{ mode: "teleferik", tier: "tek-yon", label: "Tek yön", full: fare(/^Tam/i), reduced: fare(/^Eğitim/i) },
+				{ mode: "teleferik", tier: "ucretsiz-kart", label: "Ücretsiz kart, tek yön", full: fare(/^Ücretsiz/i), reduced: fare(/^Ücretsiz/i) },
+			);
+		} else if (/^Gezinti Tekneleri/i.test(head)) {
+			// Samsunum gezi gemileri: "Samsunum-1 (Merkez)" → samsunum-1
+			for (const [label, full, reduced] of rows) {
+				const tier = label?.match(/^Samsunum-\d/i)?.[0].toLocaleLowerCase("tr-TR");
+				if (tier) tariffs.push({ mode: "gemi", tier, label, full: toNumber(full), reduced: toNumber(reduced) });
+			}
 		} else if (/^Aktarma/i.test(head)) {
 			const fee = rows.flat().find((c) => /\d+[.,]\d+\s*TL/.test(c));
 			if (fee) transferFee = toNumber(fee);
@@ -154,6 +169,43 @@ export function parseTariffPage(html) {
 			paid_transfer_fee: transferFee,
 			charge_difference: 1,
 		},
+	};
+}
+
+/** teleferik.html → çalışma saatleri. Teleferikte sefer listesi ya da sıklık yok, saat aralığında sürekli çalışır. */
+export function parseCableCarPage(html) {
+	const text = clean(load(html)("body").text());
+	const time = (label) => text.match(new RegExp(`${label} saati:\\s*(\\d{2}:\\d{2})`, "i"))?.[1] ?? null;
+	return { open: time("Başlangıç"), close: time("Bitiş") };
+}
+
+/**
+ * deniz-araclari.html → Altınkaya 55 feribotu: iki iskelenin kalkış saatleri, yolcu ve araç ücretleri, gece tarifesi çarpanı.
+ * Sayfa yapısız metin; etiketler ("Kayıkbaşı Kalkış", "Tam Kişi : 20,00 TL") üzerinden okunur.
+ */
+export function parseFerryPage(html) {
+	const text = clean(load(html)("body").text());
+	const ferry = text.slice(text.search(/ALTINKAYA 55 FER[İI]BOT/i));
+	const times = (label) => [...(ferry.match(new RegExp(`${label} Kalkış\\s*([\\d:\\s-]+)`))?.[1] ?? "").matchAll(/\d{2}:\d{2}/g)].map((m) => m[0]);
+	const money = (s) => Number(s.replace(/\./g, "").replace(",", "."));
+
+	const fares = ferry.slice(ferry.indexOf("Sefer Ücretleri"), ferry.indexOf("**"));
+	const person = (label) => money(fares.match(new RegExp(`${label}\\s*:\\s*([\\d.]+,\\d{2})`))?.[1] ?? "");
+	const tariffs = [{ mode: "feribot", tier: "yolcu", label: "Yolcu", full: person("Tam Kişi"), reduced: person("Öğrenci") }];
+
+	// Araçlar: yolcu satırlarından sonra "Etiket : 100,00 TL" dizisi. Açıklama parantezi (kamu indirimi) etiket değildir.
+	const vehicles = fares.slice(fares.indexOf("Öğrenci")).replace(/^Öğrenci\s*:\s*[\d.,]+\s*TL/, "").replace(/\(Kamu[^)]*\)/g, "");
+	for (const [, raw, amount] of vehicles.matchAll(/([^:]+?)\s*:\s*([\d.]+,\d{2})\s*TL/g)) {
+		const label = clean(raw).replace(/\s*\(/g, " (");
+		const fare = money(amount);
+		tariffs.push({ mode: "feribot-arac", tier: trNormalize(label).replace(/ /g, "-"), label, full: fare, reduced: fare });
+	}
+
+	const multiplier = ferry.match(/(\d+(?:,\d+)?)\s*katı/)?.[1];
+	return {
+		departures: { kayikbasi: times("Kayıkbaşı"), kurucay: times("Kuruçay") },
+		tariffs,
+		nightMultiplier: multiplier ? Number(multiplier.replace(",", ".")) : null,
 	};
 }
 
@@ -217,6 +269,12 @@ export function buildBundle(dir) {
 
 	const { tariffs, transferRules } = parseTariffPage(read("ucret-tarifeleri.html"));
 	const tramHeadways = parseTramPage(read("tramvay.html"));
+	const cableCar = parseCableCarPage(read("teleferik.html"));
+	const ferryPage = parseFerryPage(read("deniz-araclari.html"));
+	tariffs.push(...ferryPage.tariffs);
+	const ferry = { departures: ferryPage.departures, nightMultiplier: ferryPage.nightMultiplier };
+	// Havalimanı servisi ayrı bir siteden (Samair), kendi snapshot klasöründe
+	const airport = buildAirport(join(dir, "..", "samair-snapshot"));
 	const listFiles = readdirSync(dir)
 		// Windows'ta "?" dosya adında olamadığı için wget onu U+F03F ile değiştirmiş; ikisini de kabul et
 		.filter((f) => /^otobusler([?].*)?\.html$/.test(f) && !f.includes("${"))
@@ -271,6 +329,9 @@ export function buildBundle(dir) {
 		tariffs,
 		transferRules,
 		tramHeadways,
+		cableCar,
+		ferry,
+		...(airport && { airport }),
 		report,
 	};
 }

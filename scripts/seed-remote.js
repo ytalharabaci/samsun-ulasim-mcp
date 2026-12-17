@@ -7,14 +7,17 @@
 // Tek transaction değildir (komut satırı ~32 KB ile sınırlı). Script önce tabloları sildiği için
 // yarıda kalırsa baştan çalıştırmak güvenlidir.
 //
-// Kullanım: node scripts/seed-remote.js [bundle.json] [--mode staging]
+// --only-airport: yalnızca havalimanı servisi tablolarını yazar (diğer veriye ve panel düzenlemelerine dokunmaz).
+//
+// Kullanım: node scripts/seed-remote.js [bundle.json] [--mode staging | --local] [--only-airport]
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { modeFromArgs, targetFor } from "../resources.js";
-import { importBundle } from "../worker/importer.js";
+import { airportStatements } from "../worker/airport-import.js";
+import { bumpVersion, importBundle } from "../worker/importer.js";
 
 const DATABASE_ID = targetFor(modeFromArgs()).d1Id;
 const MAX_ARG = 30_000; // Windows CreateProcess sınırı 32 767 karakter
@@ -78,9 +81,12 @@ function chunk(statements) {
 }
 
 const args = process.argv.slice(2);
+const local = args.includes("--local") ? ["--local"] : [];
 const bundlePath = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--mode") ?? "data/parsed/bundle.json";
+const bundle = JSON.parse(readFileSync(bundlePath, "utf8"));
+const onlyAirport = args.includes("--only-airport");
 const db = recordingDb();
-const summary = await importBundle(db, JSON.parse(readFileSync(bundlePath, "utf8")));
+const summary = onlyAirport ? await db.batch([...airportStatements(db, bundle.airport), bumpVersion(db)]) : await importBundle(db, bundle);
 
 // .cmd kabuğu üzerinden değil, doğrudan node ile: kabuk 8 KB'ta keser.
 const cfBin = join(dirname(createRequire(import.meta.url).resolve("cf/package.json")), "bin", "cf");
@@ -88,7 +94,7 @@ const batches = chunk(db.statements);
 console.log(`${db.statements.length} ifade, ${batches.length} parça gönderilecek…`);
 
 batches.forEach((batch, i) => {
-	execFileSync(process.execPath, [cfBin, "d1", "raw", DATABASE_ID, "--batch", batch, "-q"], { stdio: ["ignore", "ignore", "inherit"] });
+	execFileSync(process.execPath, [cfBin, "d1", "raw", DATABASE_ID, "--batch", batch, ...local, "-q"], { stdio: ["ignore", "ignore", "inherit"] });
 	process.stdout.write(`\r${i + 1}/${batches.length}`);
 });
-console.log(`\nTamam: ${summary.lines} hat, ${summary.stops} durak, ${summary.departures} sefer.`);
+console.log(onlyAirport ? `\nTamam: havalimanı servisi, ${bundle.airport.trips.length} sefer.` : `\nTamam: ${summary.lines} hat, ${summary.stops} durak, ${summary.departures} sefer.`);

@@ -103,6 +103,28 @@ export const TramIcon = (p) => (
 	</Icon>
 );
 
+export const CableCarIcon = (p) => (
+	<Icon {...p}>
+		<path d="M3 4l18 4M12 6v5" />
+		<rect x="6" y="11" width="12" height="9" rx="2" />
+		<path d="M6 15h12" />
+	</Icon>
+);
+
+export const DownloadIcon = (p) => (
+	<Icon {...p}>
+		<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14" />
+	</Icon>
+);
+
+/** iOS Safari'nin Paylaş simgesine benzer: yukarı ok çıkan kutu. */
+export const ShareIcon = (p) => (
+	<Icon {...p}>
+		<path d="M12 3v12M8 7l4-4 4 4" />
+		<path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" />
+	</Icon>
+);
+
 export const HelpIcon = (p) => (
 	<Icon {...p}>
 		<circle cx="12" cy="12" r="9" />

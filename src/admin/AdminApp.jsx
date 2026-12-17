@@ -3,6 +3,7 @@ import { Link, Route, Switch, useLocation } from "wouter";
 import { LogoMark } from "../components/ui/Logo.jsx";
 import { useAsync } from "../lib.js";
 import { adminApi } from "./api.js";
+import Airport from "./pages/Airport.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import Announcements from "./pages/Announcements.jsx";
 import Faq from "./pages/Faq.jsx";
@@ -20,6 +21,7 @@ const NAV = [
 	{ href: "/duraklar", label: "Duraklar" },
 	{ href: "/tarife", label: "Tarife" },
 	{ href: "/tramvay", label: "Tramvay" },
+	{ href: "/havalimani", label: "Havalimanı" },
 	{ href: "/duyurular", label: "Duyurular" },
 	{ href: "/sss", label: "SSS" },
 	{ href: "/analitik", label: "Analitik" },
@@ -92,6 +94,7 @@ export default function AdminApp() {
 								<Route path="/hatlar/:id">{(p) => <LineEdit id={p.id} />}</Route>
 								<Route path="/duraklar" component={Stops} />
 								<Route path="/tarife" component={Tariffs} />
+								<Route path="/havalimani" component={Airport} />
 								<Route path="/tramvay" component={TramStations} />
 								<Route path="/duyurular" component={Announcements} />
 								<Route path="/sss" component={Faq} />

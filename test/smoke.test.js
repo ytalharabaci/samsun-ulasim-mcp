@@ -18,7 +18,4 @@ describe("mcpToolText", () => {
 	it("aracın kendi hata sonucunu da hata sayar", () => {
 		expect(() => mcpToolText(sse({ result: { isError: true, content: [{ type: "text", text: "Hat bulunamadı" }] } }))).toThrow(/Hat bulunamadı/);
 	});
-	it("tanınmayan gövdede anlamlı hata verir", () => {
-		expect(() => mcpToolText("<html>")).toThrow(/MCP yanıtı okunamadı/);
-	});
 });

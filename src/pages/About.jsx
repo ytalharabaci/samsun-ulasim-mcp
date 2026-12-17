@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { api } from "../api.js";
+import { InstallCard } from "../components/InstallCard.jsx";
+import { CONTACT_EMAIL, REPO_URL } from "../components/ui/nav.js";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
 import { longDate, useAsync } from "../lib.js";
@@ -37,7 +39,7 @@ export default function About() {
 			<div className="mx-auto max-w-3xl space-y-10 px-4 py-6 text-ink-2 lg:py-10">
 				<Section title="Bu site nedir?">
 					<p>
-						Samsun Ulaşım, Samsun'daki otobüs ve tramvay hatlarının sefer saatlerini, güzergâhlarını ve ücretlerini tek yerde gösteren bir demo
+						Samsun Ulaşım, Samsun'daki otobüs, tramvay ve teleferik hatlarının sefer saatlerini, güzergâhlarını ve ücretlerini tek yerde gösteren bir demo
 						projedir. Aynı veriyi hem bu web uygulaması hem de Claude gibi yapay zekâ asistanlarının bağlanabildiği bir MCP sunucusu sunar.
 					</p>
 					<p className="rounded-lg border border-accent/60 bg-accent-soft px-4 py-3 font-semibold text-ink">
@@ -57,6 +59,8 @@ export default function About() {
 					licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/deed.tr",
 				}}
 				/>
+
+				<InstallCard variant="section" />
 
 				<Section title="Veri nereden geliyor?">
 					<p>
@@ -101,6 +105,26 @@ export default function About() {
 							duyurularda
 						</Link>
 						.
+					</p>
+				</Section>
+
+				<Section title="Kaynak kodu">
+					<p>
+						Projenin tüm kodu (MCP sunucusu, REST API, bu web uygulaması ve yönetim paneli) açık:{" "}
+						<a href={REPO_URL} className="link" target="_blank" rel="noopener noreferrer">
+							GitHub'da inceleyin
+						</a>
+						.
+					</p>
+				</Section>
+
+				<Section title="İletişim">
+					<p>
+						Öneri ve hata bildirimleri için{" "}
+						<a href={`mailto:${CONTACT_EMAIL}`} className="link">
+							{CONTACT_EMAIL}
+						</a>{" "}
+						adresine yazabilirsiniz. Sefer ve ücretlerle ilgili resmi başvurular için ilgili kurumun kendi kanallarını kullanın.
 					</p>
 				</Section>
 

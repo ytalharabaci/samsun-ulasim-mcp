@@ -20,6 +20,7 @@ async function request(path, { method = "GET", body } = {}) {
 const admin = (path, options) => request(`/api/admin${path}`, options);
 const put = (path, body) => admin(path, { method: "PUT", body });
 const post = (path, body) => admin(path, { method: "POST", body });
+const del = (path) => admin(path, { method: "DELETE" });
 
 export const adminApi = {
 	me: () => admin("/me"),
@@ -40,6 +41,12 @@ export const adminApi = {
 	tariffs: () => admin("/tariffs"),
 	saveTariffs: (tariffs) => put("/tariffs", { tariffs }),
 	saveRules: (rules) => put("/transfer-rules", rules),
+	saveCableCar: (hours) => put("/cable-car", hours),
+	saveFerry: (ferry) => put("/ferry", ferry),
+
+	airportTrips: (date) => admin(`/airport/trips?date=${date}`),
+	addAirportTrip: (trip) => post("/airport/trips", trip),
+	deleteAirportTrip: (id) => del(`/airport/trips/${id}`),
 
 	tramStations: () => admin("/tram-stations"),
 	saveTramStations: (stations) => put("/tram-stations", { stations }),

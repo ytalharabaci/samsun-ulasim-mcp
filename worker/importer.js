@@ -1,3 +1,4 @@
+import { airportStatements } from "./airport-import.js";
 import { trNormalize } from "./search.js";
 
 // D1: statement başına en fazla 100 bağlı parametre.
@@ -10,7 +11,7 @@ const MAX_PARAMS = 100;
  * @param {string[]} cols
  * @param {unknown[][]} rows
  */
-function insertMany(db, table, cols, rows) {
+export function insertMany(db, table, cols, rows) {
 	const perStmt = Math.floor(MAX_PARAMS / cols.length);
 	const tuple = `(${cols.map(() => "?").join(",")})`;
 	const stmts = [];
@@ -21,6 +22,8 @@ function insertMany(db, table, cols, rows) {
 	}
 	return stmts;
 }
+
+const UPSERT_SETTING = "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
 
 /**
  * parse çıktısını (bundle.json) D1'e yükler. Tek bir batch = tek transaction:
@@ -132,6 +135,31 @@ export async function importBundle(db, bundle) {
 			: []),
 		...(Array.isArray(bundle.faq)
 			? [db.prepare("DELETE FROM faq"), ...insertMany(db, "faq", ["seq", "question", "answer"], bundle.faq.map((f) => [f.seq, f.question, f.answer]))]
+			: []),
+
+		// Havalimanı servisi (eski bundle'larda yok; o zaman mevcut veri kalır)
+		...(bundle.airport ? airportStatements(db, bundle.airport) : []),
+
+		// Feribot kalkışları ve gece çarpanı (eski bundle'larda yok; o zaman mevcut veri kalır)
+		...(bundle.ferry?.departures
+			? [
+					db.prepare("DELETE FROM ferry_departures"),
+					...insertMany(
+						db,
+						"ferry_departures",
+						["pier", "time"],
+						Object.entries(bundle.ferry.departures).flatMap(([pier, times]) => times.map((t) => [pier, t])),
+					),
+					...(bundle.ferry.nightMultiplier ? [db.prepare(UPSERT_SETTING).bind("ferry_night_multiplier", String(bundle.ferry.nightMultiplier))] : []),
+				]
+			: []),
+
+		// Teleferik çalışma saatleri (eski bundle'larda yok; o zaman mevcut değerler kalır)
+		...(bundle.cableCar?.open && bundle.cableCar?.close
+			? [
+					db.prepare(UPSERT_SETTING).bind("cable_car_open", bundle.cableCar.open),
+					db.prepare(UPSERT_SETTING).bind("cable_car_close", bundle.cableCar.close),
+				]
 			: []),
 
 		bumpVersion(db),

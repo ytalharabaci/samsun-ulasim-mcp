@@ -3,8 +3,9 @@ import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { fareForPlan, findLines, lineDetail, resolveLines, tariff } from "../services.js";
 import { departures } from "../timetable.js";
+import { registerAirportTools } from "./mcp-airport.js";
 import { registerAnnouncementTools } from "./mcp-announcements.js";
-import { READ_ONLY, reply, tl, tool } from "./mcp-shared.js";
+import { cableCarText, ferryText, READ_ONLY, reply, tariffText, tl, tool } from "./mcp-shared.js";
 import { getCatalog } from "../db.js";
 
 /**
@@ -83,9 +84,11 @@ function createServer(env, origin) {
 				"Bir hattın İstanbul saatine (Europe/Istanbul) göre sıradaki seferlerini ve kaç dakika kaldığını döner; " +
 				"bugünün seferleri bittiyse ertesi günün seferlerine geçer. Gün tipi (hafta içi / cumartesi / pazar) otomatik belirlenir. " +
 				"Başka bir saat için 'at' (\"HH:MM\"), başka bir gün tipi için 'day' ver. " +
-				"Tramvay için line = \"tramvay\": tramvayda saat listesi yoktur, o andaki sefer sıklığı (kaç dakikada bir) döner.",
+				"Tramvay için line = \"tramvay\": tramvayda saat listesi yoktur, o andaki sefer sıklığı (kaç dakikada bir) döner. " +
+				"Teleferik (Batıpark – Amisos Tepesi) için line = \"teleferik\": sefer listesi yoktur, çalışma saatleri içinde sürekli çalışır; açık mı kapalı mı olduğu döner. " +
+				"Feribot (Altınkaya 55, Kayıkbaşı ↔ Kuruçay) için line = \"feribot\": iki yönün sıradaki kalkışları döner (saatler her gün aynı).",
 			inputSchema: z.object({
-				line: z.string().describe("Hat ID'si, hat kodu (\"R4\") ya da \"tramvay\""),
+				line: z.string().describe("Hat ID'si, hat kodu (\"R4\"), \"tramvay\", \"teleferik\" ya da \"feribot\""),
 				at: z.string().optional().describe("Sorgu saati, \"HH:MM\" (İstanbul). Boşsa şu an."),
 				day: z.enum(["hafta_ici", "cumartesi", "pazar"]).optional().describe("Gün tipi. Boşsa bugün."),
 				limit: z.number().int().min(1).max(20).optional().describe("Yön başına sefer sayısı (varsayılan 5)"),
@@ -102,6 +105,9 @@ function createServer(env, origin) {
 				const segs = h.segments.map((s) => `- ${s.segment}: ${s.minutes} dakikada bir`);
 				return reply(`${head}\nTramvay ${h.from}–${h.to} aralığında sefer sıklığı:\n${segs.join("\n")}\n(Tramvay için saat listesi yayımlanmıyor.)`, r);
 			}
+
+			if (r.mode === "teleferik") return reply(`${head}\n${cableCarText(r.status)}`, r);
+			if (r.mode === "feribot") return reply(`${head}\n${ferryText(r.piers)}`, r);
 
 			const blocks = r.directions.map((d) => {
 				const title = `[${d.id}] ${d.name}${d.from ? ` — kalkış: ${d.from}` : ""}`;
@@ -150,27 +156,20 @@ function createServer(env, origin) {
 		"get_fare_tariff",
 		{
 			title: "Ücret tarifesi",
-			description: "Genel ücret tarifesini (tramvay istasyon kademeleri, otobüs hat tipleri; tam ve indirimli) ve aktarma kuralını döner.",
+			description:
+				"Genel ücret tarifesini (tramvay istasyon kademeleri, otobüs hat tipleri, teleferik, feribot yolcu ve araç ücretleri, Samsunum gezi gemileri; tam ve indirimli) ve aktarma kuralını döner. " +
+				"Teleferik, feribot ve gezi gemileri aktarma kuralına girmez: her biniş ayrı ücretlidir.",
 			inputSchema: z.object({}),
 			annotations: READ_ONLY,
 		},
 		tool(env, "get_fare_tariff", async () => {
 			const t = await tariff(db);
-			const row = (x) => `- ${x.label}: tam ${tl(x.tam)}, indirimli ${tl(x.indirimli)}`;
-			const a = t.aktarma;
-			const text = [
-				"Tramvay:",
-				...t.tramvay.map(row),
-				"Otobüs:",
-				...t.otobus.map(row),
-				`Aktarma: ${a.ucretsizPencereDk} dk içindeki ilk ${a.ucretsizAktarmaSayisi} aktarma ücretsiz${a.farkAlinir ? " (pahalı hatta geçişte fark alınır)" : ""}; diğerleri ${tl(a.ucretliAktarmaTL)}.`,
-				t.not,
-			].join("\n");
-			return reply(text, t);
+			return reply(tariffText(t), t);
 		}),
 	);
 
 	registerAnnouncementTools(server, env, origin);
+	registerAirportTools(server, env);
 
 	return server;
 }

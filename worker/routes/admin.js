@@ -10,6 +10,8 @@ import { trNormalize } from "../search.js";
 import { body, HttpError, write } from "./admin-shared.js";
 import content from "./admin-content.js";
 import stops from "./admin-stops.js";
+import tariffRoutes from "./admin-tariffs.js";
+import airportRoutes from "./admin-airport.js";
 
 const BUNDLE_KEY = "data/bundle.json";
 
@@ -141,54 +143,8 @@ admin.put("/lines/:id/departures/:day", async (c) => {
 
 admin.route("/stops", stops);
 admin.route("/content", content);
-
-// ---- Tarife ve aktarma kuralı ---------------------------------------------
-
-admin.get("/tariffs", async (c) => {
-	const db = c.env.DB;
-	const [tariffs, rules] = await db.batch([
-		db.prepare("SELECT mode, tier, label, full, reduced FROM tariffs ORDER BY mode, tier"),
-		db.prepare("SELECT key, value FROM transfer_rules"),
-	]);
-	return c.json({ tariffs: tariffs.results, rules: Object.fromEntries(rules.results.map((r) => [r.key, r.value])) });
-});
-
-admin.put("/tariffs", async (c) => {
-	const { tariffs } = await body(
-		c,
-		z.object({
-			tariffs: z
-				.array(z.object({ mode: z.enum(["otobus", "tramvay"]), tier: z.string().min(1), label: z.string().min(1), full: z.number().min(0), reduced: z.number().min(0) }))
-				.min(1),
-		}),
-	);
-	const db = c.env.DB;
-	await write(db, [
-		db.prepare("DELETE FROM tariffs"),
-		...tariffs.map((t) => db.prepare("INSERT INTO tariffs (mode, tier, label, full, reduced) VALUES (?, ?, ?, ?, ?)").bind(t.mode, t.tier, t.label, t.full, t.reduced)),
-	]);
-	return c.json({ ok: true });
-});
-
-admin.put("/transfer-rules", async (c) => {
-	const rules = await body(
-		c,
-		z.object({
-			free_window_min: z.number().int().min(0).max(600),
-			free_transfer_count: z.number().int().min(0).max(10),
-			paid_transfer_fee: z.number().min(0).max(1000),
-			charge_difference: z.union([z.literal(0), z.literal(1)]),
-		}),
-	);
-	const db = c.env.DB;
-	await write(
-		db,
-		Object.entries(rules).map(([k, v]) =>
-			db.prepare("INSERT INTO transfer_rules (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(k, v),
-		),
-	);
-	return c.json({ ok: true });
-});
+admin.route("/", tariffRoutes);
+admin.route("/airport", airportRoutes);
 
 // ---- Tramvay istasyonları (kaynakta yok, buradan girilir) -----------------
 

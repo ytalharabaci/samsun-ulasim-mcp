@@ -1,15 +1,15 @@
 // Sefer saatleri: sıradaki seferler, tüm hatların özet listesi, tramvay sıklığı. Saatler hep İstanbul saati.
-import { getCatalog, getSchedule } from "./db.js";
+import { getAllSchedules, getCatalog, getSchedule } from "./db.js";
 import { trNormalize } from "./search.js";
-import { InputError, resolveLines, summary, TRAM_REF } from "./services.js";
-import { istanbulClock, nextDayType, nextDepartures, resolveQueryTime, toMinutes, tramHeadwayAt } from "./time.js";
-
-const DAY_LABEL = { hafta_ici: "Hafta içi", cumartesi: "Cumartesi", pazar: "Pazar" };
+import { ferryNext } from "./ferry.js";
+import { CABLE_CAR_REF, FERRY_REF, fareRows, InputError, resolveLines, summary, TRAM_REF } from "./services.js";
+import { cableCarStatusAt, DAY_LABEL, istanbulClock, nextDepartures, nextForAll, resolveQueryTime, tramHeadwayAt, whenOf } from "./time.js";
 
 /**
- * Sıradaki seferler (İstanbul saati). Tramvay için sefer sıklığı döner.
+ * Sıradaki seferler (İstanbul saati). Tramvay için sefer sıklığı, teleferik için açık/kapalı durumu,
+ * feribot için iki iskelenin sıradaki kalkışları döner.
  * @param {D1Database} db
- * @param {string | number} ref hat ID'si, hat kodu ya da "tramvay"
+ * @param {string | number} ref hat ID'si, hat kodu, "tramvay", "teleferik" ya da "feribot"
  * @param {{ at?: string, day?: any, limit?: number, now?: Date }} [opts]
  */
 export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
@@ -20,11 +20,17 @@ export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
 	} catch (e) {
 		throw new InputError(e.message);
 	}
-	const when = { date: clock.date, time: clock.time, dayType: clock.dayType, dayLabel: DAY_LABEL[clock.dayType], timezone: "Europe/Istanbul" };
+	const when = whenOf(clock);
 	const catalog = await getCatalog(db);
 
 	if (trNormalize(String(ref)) === TRAM_REF) {
 		return { mode: "tramvay", when, headway: tramHeadwayAt(catalog.tramHeadways, clock) };
+	}
+	if (trNormalize(String(ref)) === CABLE_CAR_REF) {
+		return { mode: "teleferik", when, status: cableCarStatusAt(catalog.cableCar, clock) };
+	}
+	if (trNormalize(String(ref)) === FERRY_REF) {
+		return { mode: "feribot", when, piers: ferryNext(catalog.ferry.piers, clock, limit) };
 	}
 
 	const lines = resolveLines(catalog, ref);
@@ -44,21 +50,24 @@ export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
 }
 
 /**
- * Tüm hatların sıradaki seferi (İstanbul saati). Liste ekranı için tek D1 batch'i:
- * bugünün kalan ilk seferi, yoksa ertesi günün ilk seferi. İkisi de yoksa hat sonuçta yer almaz.
+ * Tüm hatların sıradaki seferi (İstanbul saati): bugünün kalan ilk seferi, yoksa ertesi günün ilki.
+ * D1'i taramaz; isolate belleğindeki sefer tablosundan hesaplanır.
  * @param {D1Database} db
  * @param {{ now?: Date }} [opts]
  */
 export async function nextForAllLines(db, { now } = {}) {
 	const clock = istanbulClock(now);
-	const [today, tomorrow] = await db.batch([
-		db.prepare("SELECT line_id, MIN(time) AS time FROM departures WHERE day_type = ? AND time >= ? GROUP BY line_id").bind(clock.dayType, clock.time),
-		db.prepare("SELECT line_id, MIN(time) AS time FROM departures WHERE day_type = ? GROUP BY line_id").bind(nextDayType(clock.weekday)),
-	]);
-	const next = {};
-	for (const r of tomorrow.results) next[r.line_id] = { time: r.time, inMinutes: 1440 - clock.minutes + toMinutes(r.time), tomorrow: true };
-	for (const r of today.results) next[r.line_id] = { time: r.time, inMinutes: toMinutes(r.time) - clock.minutes, tomorrow: false };
-	return { when: { date: clock.date, time: clock.time, dayType: clock.dayType, timezone: "Europe/Istanbul" }, next };
+	const { dayLabel, ...when } = whenOf(clock);
+	return { when, next: nextForAll(await getAllSchedules(db), clock) };
+}
+
+/**
+ * Tüm hatların sefer tablosu (hat ID'si → gün tipi → saatler). Arayüz bunu bir kez alır ve "sıradaki sefer"i
+ * kendisi hesaplar; veri sürümüne bağlı olduğu için ETag ile doğrulanır.
+ * @param {D1Database} db
+ */
+export async function timetableAll(db) {
+	return { lines: await getAllSchedules(db) };
 }
 
 /** Tramvay sayfası: gün bazlı sefer sıklığı, panelden girilen istasyonlar ve kademe ücretleri. @param {D1Database} db */
@@ -67,6 +76,35 @@ export async function tramInfo(db) {
 	return {
 		headways: tramHeadways,
 		stations: tramStations,
-		fares: tariffs.filter((t) => t.mode === "tramvay").map(({ tier, label, full, reduced }) => ({ tier, label, tam: full, indirimli: reduced })),
+		fares: fareRows(tariffs, "tramvay"),
+	};
+}
+
+/**
+ * Teleferik sayfası: çalışma saatleri, şu anki durum (İstanbul saati) ve ücretler.
+ * @param {D1Database} db
+ * @param {{ now?: Date }} [opts]
+ */
+export async function cableCarInfo(db, { now } = {}) {
+	const { cableCar, tariffs } = await getCatalog(db);
+	const clock = istanbulClock(now);
+	return {
+		when: { date: clock.date, time: clock.time, timezone: "Europe/Istanbul" },
+		status: cableCarStatusAt(cableCar, clock),
+		fares: fareRows(tariffs, "teleferik"),
+	};
+}
+
+/**
+ * Deniz ulaşımı sayfası: feribot kalkış saatleri (her gün aynı), yolcu ve araç ücretleri, gece tarifesi çarpanı,
+ * Samsunum gezi gemilerinin ücretleri. "Sıradaki kalkış"ı arayüz hesaplar; yanıt veri sürümüne bağlı (ETag).
+ * @param {D1Database} db
+ */
+export async function ferryInfo(db) {
+	const { ferry, tariffs } = await getCatalog(db);
+	return {
+		piers: ferry.piers,
+		nightMultiplier: ferry.nightMultiplier,
+		fares: { yolcu: fareRows(tariffs, "feribot"), arac: fareRows(tariffs, "feribot-arac").sort((a, b) => a.tam - b.tam), gemi: fareRows(tariffs, "gemi") },
 	};
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayTypeOf, istanbulClock, nextDepartures, resolveQueryTime, toMinutes, tramHeadwayAt } from "../worker/time.js";
+import { cableCarStatusAt, dayTypeOf, istanbulClock, nextDepartures, resolveQueryTime, toMinutes, tramHeadwayAt } from "../worker/time.js";
 
 // 2026-12-18 Cuma, 2026-12-19 Cumartesi, 2026-12-20 Pazar. İstanbul = UTC+3.
 const utc = (s) => new Date(`${s}Z`);
@@ -103,5 +103,27 @@ describe("tramHeadwayAt", () => {
 
 	it("sefer saatleri dışında ilk seferi söyler", () => {
 		expect(tramHeadwayAt(headways, { minutes: toMinutes("02:00"), dayType: "hafta_ici" })).toEqual({ running: false, firstAt: "06:15", segments: [] });
+	});
+});
+
+describe("cableCarStatusAt", () => {
+	const hours = { open: "10:30", close: "22:00" };
+	const at = (time) => ({ minutes: toMinutes(time) });
+
+	it("açılıştan önce: kapalı, bugün açılır", () => {
+		expect(cableCarStatusAt(hours, at("09:00"))).toEqual({ running: false, open: "10:30", close: "22:00", opensToday: true, inMinutes: 90 });
+	});
+
+	it("açılış anı dahil, kapanış anı hariç", () => {
+		expect(cableCarStatusAt(hours, at("10:30"))).toEqual({ running: true, open: "10:30", close: "22:00", inMinutes: 690 });
+		expect(cableCarStatusAt(hours, at("22:00"))).toMatchObject({ running: false, opensToday: false });
+	});
+
+	it("kapanıştan sonra: yarın açılır, kalan süre gece yarısını geçer", () => {
+		expect(cableCarStatusAt(hours, at("23:00"))).toEqual({ running: false, open: "10:30", close: "22:00", opensToday: false, inMinutes: 690 });
+	});
+
+	it("saat girilmemişse bilinmiyor", () => {
+		expect(cableCarStatusAt({ open: null, close: null }, at("12:00"))).toEqual({ running: false, open: null, close: null, unknown: true });
 	});
 });

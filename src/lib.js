@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { api } from "./api.js";
+import { istanbulClock, nextForAll } from "../worker/time.js";
 
 const money = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const tl = (n) => `${money.format(n)} TL`;
@@ -55,14 +57,62 @@ export function useFavorites() {
 }
 
 
-/** Dakikada bir artan sayaç: "şu an"a bağlı istekleri (sıradaki sefer) tazelemek için. */
-export function useMinuteTick() {
-	const [tick, setTick] = useState(0);
+/**
+ * İstanbul saati, her dakika başında güncellenir. Sunucuya istek atmaz: "sıradaki sefer" gibi değerler
+ * bir kez alınmış veriden yeniden hesaplanır. Sekme arka plandan dönünce de hemen tazelenir.
+ */
+export function useClock() {
+	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
-		const t = setInterval(() => setTick((n) => n + 1), 60_000);
-		return () => clearInterval(t);
+		let timer;
+		const schedule = () => {
+			timer = setTimeout(() => {
+				setNow(Date.now());
+				schedule();
+			}, 60_000 - (Date.now() % 60_000) + 50);
+		};
+		const onVisible = () => {
+			if (document.visibilityState !== "visible") return;
+			clearTimeout(timer);
+			setNow(Date.now());
+			schedule();
+		};
+		schedule();
+		document.addEventListener("visibilitychange", onVisible);
+		return () => {
+			clearTimeout(timer);
+			document.removeEventListener("visibilitychange", onVisible);
+		};
 	}, []);
-	return tick;
+	const minute = Math.floor(now / 60_000);
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	return useMemo(() => istanbulClock(new Date(now)), [minute]);
+}
+
+/** Tüm hatların sefer tablosu: sayfa açılışında bir kez (ETag ile doğrulanır, değişmediyse 304). enabled = false ise istenmez. */
+export function useTimetable(enabled = true) {
+	return useAsync(() => (enabled ? api.timetable() : Promise.resolve(null)), [enabled]);
+}
+
+/** Tüm hatların sıradaki seferi (hat ID'si → sefer); tablo gelene kadar null. Dakika başında tarayıcıda yeniden hesaplanır. */
+export function useNextAll(enabled = true) {
+	const clock = useClock();
+	const timetable = useTimetable(enabled);
+	return useMemo(() => (timetable.data ? nextForAll(timetable.data.lines, clock) : null), [timetable.data, clock]);
+}
+
+/**
+ * Arama motorları için sayfanın asıl adresi: hangi alan adından açılırsa açılsın production alan adı (sorgu dizesi hariç).
+ * workers.dev ve www aynı içeriği sunar; Google bunları tek adres sayar.
+ */
+export function setCanonical(path) {
+	const href = `${import.meta.env.VITE_SITE_URL}${path}`;
+	for (const [selector, attr] of [
+		['link[rel="canonical"]', "href"],
+		['meta[property="og:url"]', "content"],
+	]) {
+		document.querySelector(selector)?.setAttribute(attr, href);
+	}
 }
 
 /** Seçilen gün URL'de (?gun=) tutulur, bağlantı paylaşılabilir; null = bugün. */

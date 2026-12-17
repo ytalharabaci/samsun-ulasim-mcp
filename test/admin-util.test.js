@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateText, isValidStopCode, move, parseCoord, parseMoney, parseTimes } from "../src/admin/util.js";
+import { dateText, parseCoord, parseMoney, parseTimes } from "../src/admin/util.js";
 import { announcementStatus, fromLocalInput, toLocalInput } from "../src/admin/util.js";
 
 describe("parseTimes", () => {
@@ -35,26 +35,10 @@ describe("parseMoney", () => {
 	});
 });
 
-describe("move", () => {
-	it("komşusuyla yer değiştirir, sınırda listeyi aynen döner", () => {
-		const list = ["a", "b", "c"];
-		expect(move(list, 1, -1)).toEqual(["b", "a", "c"]);
-		expect(move(list, 2, 1)).toBe(list);
-		expect(list).toEqual(["a", "b", "c"]);
-	});
-});
-
 describe("dateText", () => {
 	it("D1'in UTC zaman damgasını İstanbul saatine çevirir", () => {
 		expect(dateText("2026-12-16 18:30:00")).toContain("21:30");
 		expect(dateText(null)).toBe("—");
-	});
-});
-
-describe("isValidStopCode", () => {
-	it("tam 5 haneli rakamı kabul eder", () => {
-		expect(isValidStopCode("32582")).toBe(true);
-		expect(["3258", "325821", "32a82", "", " 32582"].map(isValidStopCode)).toEqual([false, false, false, false, false]);
 	});
 });
 

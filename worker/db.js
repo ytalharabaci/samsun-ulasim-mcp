@@ -2,6 +2,8 @@
 // katalog tek batch ile okunur ve data_version'a göre bellekte tutulur. Panel her yazmada
 // data_version'ı artırır; versiyon en fazla VERSION_TTL_MS'de bir kontrol edilir.
 
+import { FERRY_MULTIPLIER_SQL, FERRY_SQL, ferryData } from "./ferry.js";
+
 const VERSION_TTL_MS = 10_000;
 const MAX_LINE_CACHE = 200;
 
@@ -10,6 +12,15 @@ let versionMemo = { value: 0, checkedAt: 0 };
 let catalogMemo = null;
 /** @type {Map<string, any>} */
 const lineCache = new Map();
+
+/** Teleferik çalışma saatleri settings tablosunda bu anahtarlarla durur. */
+export const CABLE_CAR_SQL = "SELECT key, value FROM settings WHERE key IN ('cable_car_open', 'cable_car_close')";
+
+/** settings satırları → { open, close } (girilmemişse null) @param {{ key: string, value: string }[]} rows */
+export function cableCarHours(rows) {
+	const get = (key) => rows.find((r) => r.key === key)?.value ?? null;
+	return { open: get("cable_car_open"), close: get("cable_car_close") };
+}
 
 /** @param {D1Database} db */
 export async function getVersion(db) {
@@ -37,6 +48,8 @@ export function invalidate() {
  * @property {Record<string, number>} rules
  * @property {any[]} tramHeadways
  * @property {any[]} tramStations
+ * @property {{ open: string | null, close: string | null }} cableCar
+ * @property {ReturnType<typeof ferryData>} ferry
  * @property {number} version
  */
 
@@ -45,7 +58,7 @@ export async function getCatalog(db) {
 	const version = await getVersion(db);
 	if (catalogMemo?.version === version) return catalogMemo.data;
 
-	const [lines, stops, lineStops, tariffs, rules, headways, stations] = await db.batch([
+	const [lines, stops, lineStops, tariffs, rules, headways, stations, cableCar, ferryRows, ferryMultiplier] = await db.batch([
 		db.prepare(
 			"SELECT id, code, name, name_norm, mode, category, is_night, fare_full, fare_reduced, start_stop_code, end_stop_code, landmarks, landmarks_norm, pdf_key FROM lines",
 		),
@@ -55,6 +68,9 @@ export async function getCatalog(db) {
 		db.prepare("SELECT key, value FROM transfer_rules"),
 		db.prepare("SELECT day_type, from_time, to_time, direction, segment, minutes FROM tram_headways"),
 		db.prepare("SELECT seq, name, lat, lng, zone FROM tram_stations ORDER BY seq"),
+		db.prepare(CABLE_CAR_SQL),
+		db.prepare(FERRY_SQL),
+		db.prepare(FERRY_MULTIPLIER_SQL),
 	]);
 
 	const lineStopMap = new Map();
@@ -82,13 +98,15 @@ export async function getCatalog(db) {
 			minutes: h.minutes,
 		})),
 		tramStations: stations.results,
+		cableCar: cableCarHours(cableCar.results),
+		ferry: ferryData(ferryRows.results, ferryMultiplier.results),
 	};
 	catalogMemo = { version, data };
 	return data;
 }
 
 /** Versiyon anahtarlı küçük LRU benzeri önbellek. */
-async function cached(db, key, load) {
+export async function cached(db, key, load) {
 	const version = await getVersion(db);
 	const k = `${version}:${key}`;
 	if (lineCache.has(k)) return lineCache.get(k);
@@ -112,6 +130,24 @@ export function getSchedule(db, lineId) {
 			.all();
 		const out = { hafta_ici: [], cumartesi: [], pazar: [] };
 		for (const r of results) out[r.day_type].push(r.time);
+		return out;
+	});
+}
+
+/**
+ * Tüm hatların sefer saatleri (hat ID'si → gün tipi → saatler). İsolate başına, veri sürümü başına bir kez okunur
+ * (~4.400 satır); sonraki her "sıradaki sefer" listesi bellekten hesaplanır.
+ * @param {D1Database} db
+ */
+export function getAllSchedules(db) {
+	return cached(db, "schedules", async () => {
+		// Birincil anahtar sırası (line_id, day_type, time): sıralama için ayrı tarama yok, her satır bir kez okunur.
+		const { results } = await db.prepare("SELECT line_id, day_type, time FROM departures ORDER BY line_id, day_type, time").all();
+		const out = {};
+		for (const r of results) {
+			out[r.line_id] ??= { hafta_ici: [], cumartesi: [], pazar: [] };
+			out[r.line_id][r.day_type].push(r.time);
+		}
 		return out;
 	});
 }
