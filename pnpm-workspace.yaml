@@ -2,3 +2,10 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
   workerd: true
+
+# Dependabot uyarıları: geliştirme araçlarının (workbox-build, cheerio) geçişli bağımlılıkları.
+# Çalışma anına (Worker) girmezler; yine de yamalı sürüme zorlanır. Üst paketler güncellenince kaldırılabilir.
+overrides:
+  "minimatch@>=7 <11.0.8": "^11.0.8"
+  "glob@<14.0.6": "^14.0.6"
+  "css-what@<8.1.0": "^8.1.0"

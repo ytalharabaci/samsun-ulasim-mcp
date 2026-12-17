@@ -1,0 +1,57 @@
+import { Link } from "wouter";
+
+const MODES = [
+	{
+		href: "/hatlar",
+		label: "Otobüs hatları",
+		text: "Sefer saatleri, güzergâhlar ve duraklar",
+		src: "/images/otobus.webp",
+		width: 738,
+		height: 415,
+		alt: "Şarj istasyonunda bekleyen yeşil elektrikli otobüs",
+	},
+	{
+		href: "/tramvay",
+		label: "Tramvay",
+		text: "Sefer sıklığı, istasyonlar ve kademe ücretleri",
+		src: "/images/tramvay.webp",
+		width: 580,
+		height: 326,
+		alt: "Raylar üzerinde kırmızı Samsun tramvayı",
+	},
+];
+
+/** Ana sayfa: otobüs ve tramvay fotoğraflı iki geçiş kartı. */
+export function ModePhotos() {
+	return (
+		<section aria-labelledby="ulasim-baslik">
+			<h2 id="ulasim-baslik" className="mb-3 text-xl font-bold">
+				Otobüs ve tramvay
+			</h2>
+			<ul className="grid gap-3 sm:grid-cols-2">
+				{MODES.map((m) => (
+					<li key={m.href}>
+						<Link
+							href={m.href}
+							className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-ink no-underline transition-colors hover:border-brand"
+						>
+							<img
+								src={m.src}
+								alt={m.alt}
+								width={m.width}
+								height={m.height}
+								loading="lazy"
+								decoding="async"
+								className="aspect-video w-full bg-brand-soft object-cover"
+							/>
+							<span className="flex flex-col gap-1 p-4">
+								<span className="font-bold group-hover:text-link">{m.label}</span>
+								<span className="text-sm text-ink-2">{m.text}</span>
+							</span>
+						</Link>
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}

@@ -8,7 +8,7 @@ const CSP = [
 	"script-src 'self' https://static.cloudflareinsights.com", // Web Analytics beacon'ı (varsa)
 	// Satır içi stil yok: Leaflet ve React stili JS ile (el.style) verir, CSP bunu engellemez.
 	"style-src 'self'",
-	"img-src 'self' data: https://tile.openstreetmap.org",
+	"img-src 'self' data: blob: https://tile.openstreetmap.org", // blob: panelde seçilen kapak görselinin önizlemesi
 	"connect-src 'self' https://cloudflareinsights.com",
 	"object-src 'none'",
 	"base-uri 'self'",

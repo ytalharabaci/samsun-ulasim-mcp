@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 import { api } from "../api.js";
 import { HomeHero } from "../components/home/HomeHero.jsx";
+import { ModePhotos } from "../components/home/ModePhotos.jsx";
 import { AnnouncementCard } from "../components/content/AnnouncementCard.jsx";
 import { ErrorNotice } from "../components/ui/EmptyState.jsx";
 import { DocumentIcon, MegaphoneIcon, RouteIcon, StarIcon, TicketIcon, TramIcon } from "../components/ui/icons.jsx";
@@ -17,11 +18,11 @@ const QUICK = [
 	{ href: "/tramvay", label: "Tramvay", text: "Sefer sıklığı ve istasyonlar", icon: TramIcon },
 	{ href: "/ucret", label: "Ücret hesapla", text: "Aktarmalı yolculuk ücreti", icon: TicketIcon },
 	{ href: "/favoriler", label: "Favoriler", text: "Bu cihazda kaydettikleriniz", icon: StarIcon },
-	{ href: "/duyurular", label: "Duyurular", text: "Hat ve sefer değişiklikleri", icon: MegaphoneIcon },
+	{ href: "/duyurular", label: "Duyurular", text: "Hat değişiklikleri ve yenilikler", icon: MegaphoneIcon },
 	{ href: "/sefer-bilgilendirme", label: "Sefer belgeleri", text: "Hatların PDF tarifeleri", icon: DocumentIcon },
 ];
 
-/** Ana sayfa: arama, sık arananlar, hızlı erişim, tramvayın şu anki sıklığı, favoriler ve son duyurular. */
+/** Ana sayfa: arama, sık arananlar, hızlı erişim, otobüs/tramvay kartları, tramvayın şu anki sıklığı, favoriler ve son duyurular. */
 export default function Home() {
 	useEffect(() => {
 		document.title = "Samsun Ulaşım · Otobüs ve tramvay sefer saatleri";
@@ -34,6 +35,7 @@ export default function Home() {
 				<div className="space-y-8">
 					<TramNowStrip />
 					<QuickLinks />
+					<ModePhotos />
 					<FavoriteLines />
 				</div>
 				<LatestAnnouncements />
