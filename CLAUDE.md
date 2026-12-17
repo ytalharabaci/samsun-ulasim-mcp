@@ -64,6 +64,7 @@ Kimlikler tek yerde: `resources.js` (`cloudflare.config.ts`, `scripts/*.js` ve `
 | Access uygulaması | "Samsun Ulaşım yönetim paneli" | "Samsun Ulaşım yönetim paneli (staging)" |
 
 Access uygulamalarının ikisi de `/admin` ve `/api/admin` yollarını korur, yalnızca proje sahibinin e-postasına izin verir.
+| Rate Limiting | `API_LIMIT`, `MCP_LIMIT` (namespace'ler `resources.js`'te, ortam başına ayrı) |
 | Analytics SQL binding | `ANALYTICS_SQL`: panel analitiğini token'sız sorgular (SQL API: tablo `events.analyticsEngine.samsun_ulasim_events`, örnekleme sütunu `sampleInterval`) |
 | Secret'lar | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN` (her Worker'da kendi Access uygulamasının değeri) |
 | Değişkenler | `FILES_PREFIX` (R2 öneki: production `""`, staging `"staging/"`), `EVENTS_DATASET` |
@@ -100,7 +101,8 @@ samsun-ulasim-mcp/
 ├── worker/
 │   ├── index.js                  # Hono app: /api, /api/admin, /mcp, /pdf/:file, /img/…
 │   ├── db.js                     # katalog + versiyonlu bellek önbelleği
-│   ├── services.js  timetable.js # REST ve MCP'nin ortak iş mantığı (timetable: seferler, /api/next, tramvay)
+│   ├── services.js  timetable.js # REST ve MCP'nin ortak iş mantığı (timetable: seferler, /api/next, /api/timetable, tramvay)
+│   ├── etag.js  ratelimit.js     # sürüm anahtarlı ETag (304), IP başına istek sınırı
 │   ├── content-services.js       # duyurular ve SSS (REST + MCP ortak)
 │   ├── time.js  fare.js  search.js  content.js  airport.js   # saf fonksiyonlar, birim testli
 │   ├── airport-services.js  airport-import.js    # havalimanı servisi: REST+MCP ortak mantık, bundle/yedek ifadeleri
@@ -132,7 +134,8 @@ Bu bir demo. İlkeler kodu okunur kılmak için var, soyutlama yığmak için de
 - **Tekrar yok:** REST ve MCP aynı `services.js` fonksiyonlarını çağırır. MCP araçları ince bir sarmalayıcıdır.
 - **Saf mantık ayrı:** `time.js`, `fare.js`, `search.js` D1'den bağımsızdır ve test edilir. Arayüzde `src/lines.js` (başlık biçimi, yön birleştirme, filtre), `src/tram.js`, `src/admin/util.js` ve `parts/daily.js` de öyle.
 - **Bileşen ya görüntüler ya veri bağlar.** Saf fonksiyonlar `.js` dosyalarında, bileşenler `.jsx`'te (Fast Refresh karışık export'ları sevmez).
-- **Önbellek:** her yazma `settings.data_version`'ı artırır. Worker katalogu bu sürümle anahtarlar ve sürümü en fazla 10 sn'de bir kontrol eder.
+- **Önbellek:** her yazma `settings.data_version`'ı artırır. Worker katalogu bu sürümle anahtarlar ve sürümü en fazla 10 sn'de bir kontrol eder. Aynı sürüm ETag'dir (`"v<sürüm>"`, `worker/etag.js`): sürüme bağlı uç noktalar (`versioned` middleware'i) eşleşince 304 döner, D1'e gitmez.
+- **Kota:** ücretsiz plan sınırları için tasarlandı (README "Kaynak kullanımı"). Arayüz dakikalık istek atmaz: veriyi bir kez alır, "şu an"ı `useClock` ile tarayıcıda hesaplar (`src/now.js` sunucudaki saf fonksiyonları kullanır). Yeni bir "şu an" ekranı yazarken bu kalıbı izle, `setInterval` içinde API çağırma. Tüm hatların sefer tablosu (`getAllSchedules`) isolate belleğinde.
 - Dosya 200 satırı geçiyorsa bölünmesi gerekiyor demektir.
 
 ## D1 şeması
@@ -171,8 +174,11 @@ Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını an
 ## REST API
 
 - `GET /api/lines?q=` · `GET /api/lines/:id` · `GET /api/lines/:id/departures?day=&at=&limit=`
-- `GET /api/next`: tüm hatların sıradaki seferi (bugün, yoksa yarının ilki), tek D1 batch'i, `no-store`. Liste ekranı için.
-- `GET /api/tram/departures` · `GET /api/tram` (gün bazlı sıklık, istasyonlar, kademe ücretleri) · `GET /api/cable-car` (teleferik durumu + ücret, `no-store`) · `GET /api/airport` (hatlar, duraklar, güzergâh) · `GET /api/airport/next?line=&from=` (`no-store`) · `GET /api/airport/trips?date=` · `GET /api/stops?q=` · `GET /api/fares` · `POST /api/fare/calculate`
+- `GET /api/timetable`: tüm hatların sefer tablosu (hat ID'si → gün tipi → saatler), `no-cache` + ETag. Arayüzün liste, favori ve hat ekranları bunu kullanır.
+- `GET /api/next`: tüm hatların sıradaki seferi (bugün, yoksa yarının ilki), bellekteki sefer tablosundan, `no-store`. API kullanıcıları için.
+- ETag (sürüm) alan uç noktalar: `/lines`, `/lines/:id`, `/timetable`, `/tram`, `/airport`, `/stops`, `/fares`.
+- İstek sınırı (`worker/ratelimit.js`, Workers Rate Limiting): `/api/*` IP başına dakikada 120, `/mcp` 60; aşılırsa 429 + `Retry-After`. `/api/admin`, `/pdf`, `/img` sınırsız. `/mcp` gövdesi ≤ 64 KB.
+- `GET /api/tram/departures` · `GET /api/tram` (gün bazlı sıklık, istasyonlar, kademe ücretleri) · `GET /api/cable-car` (teleferik durumu + ücret, `no-store`) · `GET /api/airport` (hatlar, duraklar, güzergâh) · `GET /api/airport/next?line=&from=` (`no-store`) · `GET /api/airport/trips?date=&days=` (`days=2`: bugün + yarın, `lastDate` ile) · `GET /api/stops?q=` · `GET /api/fares` · `POST /api/fare/calculate`
 - `GET /api/announcements?line=&limit=` · `GET /api/announcements/:id` · `GET /api/faq` (`no-cache`: panel değişikliği hemen görünür)
 - `GET /api/health`: `dataVersion`, `dataDate`
 - `GET /pdf/:file` (R2'den, uzun süreli önbellek) · `GET /img/images/announcements/:file` (kapak görseli, immutable; anahtar her yüklemede yenilenir)
@@ -182,10 +188,10 @@ Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını an
 
 ## PWA ve çevrimdışı
 
-- Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları (`/…/departures`, `/api/next`, `/api/cable-car`, `/api/airport/…`), duyurular ve SSS NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate, `/img/` CacheFirst.
+- Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları (`/api/timetable`, `/…/departures`, `/api/next`, `/api/cable-car`, `/api/airport/…`), duyurular ve SSS NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate, `/img/` CacheFirst.
 - `/admin`, `/api/admin`, `/mcp`, `/pdf`, `/img` navigasyonu service worker dışında. Panel chunk'ları (`AdminApp-*`, `StopMap-*`) önbelleğe alınmaz; panele yeni lazy chunk eklenirse `globIgnores`'a da ekle.
 - Workbox `urlPattern` fonksiyonları `toString` ile sw.js'e kopyalanır: dışarıdaki yardımcılara başvuramaz, kendi içinde tam olmalı.
-- Bilinen sınır: çevrimdışıyken "sıradaki sefer" önbelleğe son yazılan andaki saate göredir. Arayüz referans saati ("saat X itibarıyla") gösterdiği için yanıltıcı değildir.
+- Çevrimdışıyken de "sıradaki sefer" doğrudur: önbellekteki sefer tablosundan cihazın saatine (İstanbul saatine çevrilerek) göre hesaplanır. Veri, önbelleğe son yazıldığı andaki sürümdür.
 
 ## UI/UX standartları
 
@@ -193,7 +199,7 @@ Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `da
 
 **Tasarım sistemi:** renkler yalnızca `tokens.css`'teki değişkenlerden gelir (Tailwind'in varsayılan paleti kapalı: `--color-*: initial`). Tek tema: açık (`color-scheme: light`); koyu tema bilerek yok. Sarı vurgu (`accent`) yalnızca dolgu, üstündeki yazı `--on-accent` (koyu); metin rengi olarak yeşil `link`/`accent-ink` kullanılır. Rozetler: otobüs `bus`, tramvay `tram`, gece `night`, hepsinde beyaz yazı. Ortak sınıflar `@layer components`'ta (`btn`, `field`, `data-table`, `segmented`, `tool-btn`, `form-compact`), `input` ise `@utility` (başka kuralda `@apply` edilebilsin). `components/ui/` hiçbir sayfayı bilmez.
 
-**Düzen:** `/` arama odaklı ana sayfa (büyük arama + ilk 5 eşleşme, sık aranan hatlar, hızlı erişim, tramvayın şu anki sıklığı, favoriler, son 3 duyuru). < 640px sade header + alt sekme çubuğu (Ana sayfa / Hatlar / Ücret / Favoriler); 640–1024 yatay menü (Ana sayfa, Hatlar, Tramvay, Ücret hesapla, Duyurular; ≥ 1024'te Teleferik de), liste iki sütun; ≥ 1024 sticky header, içerik en fazla 1200px, `/hatlar`, `/hat/:id` ve `/tramvay` solda liste, sağda detay. Diğer sayfalar: `/teleferik`, `/havalimani`, `/duyurular`, `/duyurular/:id`, `/sefer-bilgilendirme`, `/sss`, `/hakkinda` (footer'da Ulaşım/Bilgi sütunları). Gidiş/dönüş aynı kodda tek satır (`groupDirections`), yön detayda sekmeyle seçilir. URL durumu: `?tur=` (filtre), `?q=` (ana sayfadan gelen arama), `?gun=` (gün), yön yolun kendisi.
+**Düzen:** `/` arama odaklı ana sayfa (büyük arama + ilk 5 eşleşme, sık aranan hatlar, tramvayın şu anki sıklığı, ulaşım seçenekleri fotoğraf kartları, favoriler, son 3 duyuru; menüde zaten olan sayfalar için ayrı "hızlı erişim" bölümü bilerek yok). < 640px sade header + alt sekme çubuğu (Ana sayfa / Hatlar / Ücret / Favoriler); 640–1024 yatay menü (Ana sayfa, Hatlar, Tramvay, Ücret hesapla, Duyurular; ≥ 1024'te Teleferik de), liste iki sütun; ≥ 1024 sticky header, içerik en fazla 1200px, `/hatlar`, `/hat/:id` ve `/tramvay` solda liste, sağda detay. Diğer sayfalar: `/teleferik`, `/havalimani`, `/duyurular`, `/duyurular/:id`, `/sefer-bilgilendirme`, `/sss`, `/hakkinda` (footer'da Ulaşım/Bilgi sütunları). Gidiş/dönüş aynı kodda tek satır (`groupDirections`), yön detayda sekmeyle seçilir. URL durumu: `?tur=` (filtre), `?q=` (ana sayfadan gelen arama), `?gun=` (gün), yön yolun kendisi.
 
 **Dil:** kurumsal, kısa, "siz" dili ("Hat veya durak arayın…", "Kaydedin").
 

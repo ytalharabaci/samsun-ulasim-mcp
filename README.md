@@ -77,6 +77,30 @@ Panel (Access)┘        ├─> R2: PDF'ler, kapak görselleri, yedekler
 | PWA | vite-plugin-pwa (Workbox) |
 | Test | Vitest, playwright-cli (çevrimdışı smoke) |
 
+## Kaynak kullanımı
+
+Proje Cloudflare'in ücretsiz planında çalışıyor. Bu planda günlük sınırlar var: Workers için 100.000 istek, D1 için 5 milyon okunan ve 100.000 yazılan satır, Analytics Engine için 100.000 veri noktası. Hedef bu sınırların olabildiğince küçük bir kısmını kullanmak.
+
+**Sayfalar ve görseller Worker'ı çalıştırmaz.** Worker'a yalnızca `/api`, `/mcp`, `/pdf` ve `/img` istekleri ulaşır; uygulama kabuğu doğrudan statik dosyalardan gelir.
+
+**"Şu an" tarayıcıda hesaplanır.** Sefer tablosu, tramvay sıklığı, teleferik saatleri ve havalimanı seferleri sayfa açılırken bir kez alınır. Bundan sonra tarayıcı "sıradaki sefer"i her dakika başında kendisi hesaplar. Bunun için sunucudaki saf fonksiyonların aynısını kullanır (`worker/time.js`, `src/now.js`), dolayısıyla mantık iki yerde yazılmaz. Tüm hatların sefer tablosu sıkıştırılmış hâlde 4,7 KB tutuyor.
+
+**Değişmeyen veri yeniden gönderilmez.** Veri yalnızca panelden yazılınca değişir ve her yazma bir sürüm numarasını artırır. Bu numara ETag olarak kullanılır. Tarayıcı elindeki sürümü sorar; sürüm değişmediyse `304` döner ve D1'e hiç gidilmez. Panelde yapılan bir değişiklik bir sonraki açılışta hemen görünür.
+
+**Sorgular bellekten cevaplanır.** Katalog ve sefer tablosu Worker'ın belleğinde, veri sürümüne bağlı olarak tutulur. "Tüm hatların sıradaki seferi" artık D1'i taramaz.
+
+**Kötüye kullanım sınırlanır.** Halka açık API'de ziyaretçi başına dakikada 120, MCP'de 60 istek sınırı var (Workers Rate Limiting). Sınırı aşan istek `429` alır ve D1'e ya da analitiğe ulaşmaz. MCP istek gövdesi en fazla 64 KB olabilir.
+
+Ölçümler yerel build'de alındı. D1 satırları sorgu meta verisinden, istekler tarayıcının Performance kaydından sayıldı:
+
+| | Önce | Sonra |
+|---|---|---|
+| Hat sayfası (liste + detay) açık dururken API isteği | dakikada 3, saatte 180 | açılışta bir kez, sonra 0 |
+| Ana sayfa açık dururken (tramvay şeridi) | dakikada 1 | açılışta bir kez, sonra 0 |
+| Tramvay, teleferik ve havalimanı sayfaları açık dururken | dakikada 1 | açılışta bir kez, sonra 0 |
+| `/api/next` çağrısı başına okunan D1 satırı | 8.834 | 0 (tablo isolate başına bir kez okunur: 4.417 satır) |
+| Değişmemiş veriyi yeniden doğrulama | gövde yeniden gönderilir | `304`, gövde yok, D1 okuması yok |
+
 ## CI/CD ve güvenlik
 
 ```text

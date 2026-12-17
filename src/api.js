@@ -1,10 +1,14 @@
-// İnce fetch katmanı. GET yanıtları sayfa ömrü boyunca bellekte tutulur ("şu an"a bağlı olanlar hariç);
+// İnce fetch katmanı. GET yanıtları sayfa ömrü boyunca bellekte tutulur (sefer tablosu ve "şu an"a bağlı olanlar hariç);
 // çevrimdışı önbelleği service worker sağlar.
 
 const memo = new Map();
 
-async function request(path, { method = "GET", body, cache = method === "GET" } = {}) {
-	if (cache && memo.has(path)) return memo.get(path);
+/**
+ * cache: sayfa ömrü boyunca bellekte tut. shared: yalnızca aynı anda giden istekleri birleştir
+ * (ör. liste ve detay aynı tabloyu birlikte ister), yanıt gelince bırak; sonraki açılış yeniden doğrular.
+ */
+async function request(path, { method = "GET", body, cache = method === "GET", shared = false } = {}) {
+	if ((cache || shared) && memo.has(path)) return memo.get(path);
 	const p = fetch(path, {
 		method,
 		headers: body ? { "content-type": "application/json" } : undefined,
@@ -17,6 +21,9 @@ async function request(path, { method = "GET", body, cache = method === "GET" } 
 	if (cache) {
 		memo.set(path, p);
 		p.catch(() => memo.delete(path));
+	} else if (shared) {
+		memo.set(path, p);
+		p.finally(() => memo.delete(path)).catch(() => {});
 	}
 	return p;
 }
@@ -29,14 +36,11 @@ const qs = (o) => {
 export const api = {
 	lines: (q = "") => request(`/api/lines${qs({ q })}`),
 	line: (id) => request(`/api/lines/${id}`),
-	departures: (id, { day, at, limit } = {}) => request(`/api/lines/${id}/departures${qs({ day, at, limit })}`, { cache: false }),
-	tram: () => request("/api/tram/departures", { cache: false }),
 	tramInfo: () => request("/api/tram"),
 	cableCar: () => request("/api/cable-car", { cache: false }),
 	airport: () => request("/api/airport"),
-	airportNext: () => request("/api/airport/next", { cache: false }),
-	airportTrips: () => request("/api/airport/trips", { cache: false }),
-	next: () => request("/api/next", { cache: false }),
+	airportTrips: ({ days } = {}) => request(`/api/airport/trips${qs({ days })}`, { cache: false }),
+	timetable: () => request("/api/timetable", { cache: false, shared: true }),
 	health: () => request("/api/health"),
 	announcements: ({ line, limit } = {}) => request(`/api/announcements${qs({ line, limit })}`),
 	announcement: (id) => request(`/api/announcements/${id}`),

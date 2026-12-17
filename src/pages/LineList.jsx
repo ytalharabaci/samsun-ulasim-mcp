@@ -6,7 +6,8 @@ import { LineRow } from "../components/ui/LineRow.jsx";
 import { SkeletonRows } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
 import { categoryFilter, FILTERS, groupDirections, groupNext, nextText, TRAM_GROUP } from "../lines.js";
-import { useAsync, useMinuteTick } from "../lib.js";
+import { useAsync, useClock, useNextAll } from "../lib.js";
+import { tramNow } from "../now.js";
 import { headwayText } from "../tram.js";
 
 const MATCH_LABEL = { landmark: "Güzergâhta", stop: "Durak" };
@@ -37,9 +38,11 @@ export default function LineList({ all, selectedId, tram }) {
 	const query = useDeferredValue(q.trim());
 	const [filter, setFilter] = useFilter();
 
-	const tick = useMinuteTick();
-	const next = useAsync(() => api.next(), [tick]);
-	const tramNow = useAsync(() => api.tram(), [tick]);
+	// Veri bir kez alınır; "sıradaki sefer" her dakika tarayıcıda yeniden hesaplanır.
+	const clock = useClock();
+	const next = useNextAll();
+	const tramInfo = useAsync(() => api.tramInfo(), []);
+	const tramState = tramInfo.data ? tramNow(tramInfo.data.headways, clock) : null;
 	const found = useAsync(() => (query ? api.lines(query) : Promise.resolve(null)), [query]);
 
 	const groups = useMemo(() => {
@@ -55,15 +58,15 @@ export default function LineList({ all, selectedId, tram }) {
 	}, [all.data, found.data, query, filter]);
 
 	const tramStatus = () => {
-		const h = tramNow.data?.headway;
+		const h = tramState?.headway;
 		if (!h) return undefined;
 		const text = headwayText(h);
 		if (!text) return { text: h.firstAt ? `İlk sefer ${h.firstAt}` : "Bugün sefer yok" };
 		return { text, live: true };
 	};
 	const busStatus = (g) => {
-		if (!next.data) return undefined;
-		const n = groupNext(g, next.data.next);
+		if (!next) return undefined;
+		const n = groupNext(g, next);
 		return { text: nextText(n), live: Boolean(n && !n.tomorrow) };
 	};
 

@@ -1,18 +1,16 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
-import { api } from "../api.js";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { StarIcon } from "../components/ui/icons.jsx";
 import { LineRow } from "../components/ui/LineRow.jsx";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { groupNext, lineTitle, nextText } from "../lines.js";
-import { useAsync, useFavorites, useMinuteTick } from "../lib.js";
+import { useFavorites, useNextAll } from "../lib.js";
 
 /** Favoriler yalnızca bu cihazda (localStorage) durur; hesap yok. */
 export default function Favorites() {
 	const { favs } = useFavorites();
-	const tick = useMinuteTick();
-	const next = useAsync(() => (favs.length ? api.next() : Promise.resolve(null)), [tick, favs.length]);
+	const next = useNextAll(favs.length > 0);
 
 	useEffect(() => {
 		document.title = "Favoriler · Samsun Ulaşım";
@@ -44,10 +42,10 @@ export default function Favorites() {
 					<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 						{favs.map((f) => {
 							const item = { ...f, mode: "otobus", isNight: f.isNight ?? f.category === "gece", title: lineTitle(f), ids: [f.id] };
-							const n = next.data ? groupNext(item, next.data.next) : undefined;
+							const n = next ? groupNext(item, next) : undefined;
 							return (
 								<li key={f.id} className="overflow-hidden rounded-lg border border-line bg-surface shadow-sm">
-									<LineRow item={item} href={`/hat/${f.id}`} status={next.data ? { text: nextText(n), live: Boolean(n && !n.tomorrow) } : undefined} />
+									<LineRow item={item} href={`/hat/${f.id}`} status={next ? { text: nextText(n), live: Boolean(n && !n.tomorrow) } : undefined} />
 								</li>
 							);
 						})}
