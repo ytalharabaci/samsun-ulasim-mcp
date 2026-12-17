@@ -7,17 +7,19 @@ import { ErrorNotice } from "../components/ui/EmptyState.jsx";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
 import { Skeleton } from "../components/ui/Skeleton.jsx";
-import { tl, useAsync, useMinuteTick } from "../lib.js";
+import { tl, useAsync, useClock } from "../lib.js";
+import { cableCarNow } from "../now.js";
 
 const STATIONS = [
 	{ name: "Batıpark", note: "Sahildeki alt istasyon" },
 	{ name: "Amisos Tepesi", note: "Baruthane tümülüslerinin olduğu üst istasyon" },
 ];
 
-/** Teleferik: sefer listesi yok, çalışma saatleri içinde sürekli çalışır. Durum İstanbul saatine göre sunucuda hesaplanır. */
+/** Teleferik: sefer listesi yok, çalışma saatleri içinde sürekli çalışır. Saatler bir kez alınır; açık/kapalı her dakika tarayıcıda (İstanbul saati) hesaplanır. */
 export default function CableCar() {
-	const tick = useMinuteTick();
-	const info = useAsync(() => api.cableCar(), [tick]);
+	const clock = useClock();
+	const info = useAsync(() => api.cableCar(), []);
+	const data = info.data && { ...info.data, when: { ...info.data.when, time: clock.time }, status: cableCarNow(info.data.status, clock) };
 
 	useEffect(() => {
 		document.title = "Teleferik · Samsun Ulaşım";
@@ -33,7 +35,7 @@ export default function CableCar() {
 			/>
 			<div className="mx-auto grid max-w-page gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:px-6 lg:py-10">
 				<div className="space-y-5">
-					{info.error ? <ErrorNotice error={info.error} /> : <NowCard data={info.data} />}
+					{info.error ? <ErrorNotice error={info.error} /> : <NowCard data={data} />}
 					<Card title="Güzergâh" id="guzergah">
 						<ol className="relative space-y-6 pl-8 before:absolute before:top-2 before:bottom-2 before:left-[0.6875rem] before:w-0.5 before:bg-brand">
 							{STATIONS.map((s) => (

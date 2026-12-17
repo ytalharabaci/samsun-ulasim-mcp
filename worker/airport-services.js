@@ -74,12 +74,24 @@ export async function airportNext(db, { line, from, date, at, limit = 5, now } =
 	};
 }
 
-/** Bir günün tüm seferleri (sayfadaki liste). @param {D1Database} db @param {{ date?: string, now?: Date }} [opts] */
-export async function airportTrips(db, { date, now } = {}) {
+/**
+ * Bir günün (days = 2 ise ertesi günün de) tüm seferleri. Sayfa bunu bir kez alır, listeyi ve "sıradaki"yi kendisi kurar.
+ * @param {D1Database} db
+ * @param {{ date?: string, days?: number, now?: Date }} [opts]
+ */
+export async function airportTrips(db, { date, days = 1, now } = {}) {
+	if (days !== 1 && days !== 2) throw new InputError("days: 1 | 2");
 	const clock = queryClock({ date, now });
-	const { results } = await db
-		.prepare("SELECT line_code AS line, date, depart, arrive, airlines, flights FROM airport_trips WHERE date = ? ORDER BY depart, line_code")
-		.bind(clock.date)
-		.all();
-	return { when: { date: clock.date, time: clock.time, timezone: "Europe/Istanbul" }, trips: results, source: SAMAIR_URL };
+	const [trips, last] = await db.batch([
+		db
+			.prepare("SELECT line_code AS line, date, depart, arrive, airlines, flights FROM airport_trips WHERE date BETWEEN ? AND ? ORDER BY date, depart, line_code")
+			.bind(clock.date, addDays(clock.date, days - 1)),
+		db.prepare("SELECT MAX(date) AS date FROM airport_trips"),
+	]);
+	return {
+		when: { date: clock.date, time: clock.time, timezone: "Europe/Istanbul" },
+		trips: trips.results,
+		lastDate: last.results[0]?.date ?? null,
+		source: SAMAIR_URL,
+	};
 }

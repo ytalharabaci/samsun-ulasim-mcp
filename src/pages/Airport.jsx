@@ -8,16 +8,20 @@ import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
 import { Skeleton } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
-import { useAsync, useMinuteTick } from "../lib.js";
+import { useAsync, useClock } from "../lib.js";
+import { shuttlesNow } from "../now.js";
 
 const SAMAIR = "https://samair.samsun.bel.tr/";
 
 /** Havalimanı servisi (Samair): sıradaki servisler, hat hat duraklar ve ücretler. Seferler tarih bazlıdır (uçuşlara göre). */
 export default function Airport() {
-	const tick = useMinuteTick();
-	const next = useAsync(() => api.airportNext(), [tick]);
+	// Bugünün ve yarının seferleri bir kez alınır (gün değişince yeniden); "sıradaki" her dakika tarayıcıda hesaplanır.
+	const clock = useClock();
+	const trips = useAsync(() => api.airportTrips({ days: 2 }), [clock.date]);
 	const info = useAsync(() => api.airport(), []);
-	const today = useAsync(() => api.airportTrips(), []);
+	const data = trips.data;
+	const next = data && { ...data, ...shuttlesNow(data.trips, clock, 8) };
+	const todayTrips = data?.trips.filter((t) => t.date === clock.date);
 	const [code, setCode] = useState("H1");
 
 	useEffect(() => {
@@ -36,7 +40,7 @@ export default function Airport() {
 			<div className="mx-auto grid max-w-page gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:px-6 lg:py-10">
 				<div className="space-y-5">
 					<Card title="Sıradaki servisler" id="siradaki">
-						{next.error ? <ErrorNotice error={next.error} /> : <ShuttleNext data={next.data} />}
+						{trips.error ? <ErrorNotice error={trips.error} /> : <ShuttleNext data={next} />}
 					</Card>
 					<Card title="Hatlar" id="hatlar">
 						{info.error ? (
@@ -47,7 +51,7 @@ export default function Airport() {
 							<>
 								<Tabs label="Hat" idBase="servis-hat" items={info.data.lines.map((l) => ({ id: l.code, label: l.code }))} value={code} onChange={setCode} />
 								<TabPanel idBase="servis-hat" value={code} className="mt-4">
-									{line && <ShuttleLine key={line.code} line={line} trips={today.data?.trips.filter((t) => t.line === code)} />}
+									{line && <ShuttleLine key={line.code} line={line} trips={todayTrips?.filter((t) => t.line === code)} />}
 								</TabPanel>
 							</>
 						)}

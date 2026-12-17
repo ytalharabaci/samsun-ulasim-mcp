@@ -129,6 +129,24 @@ export function getSchedule(db, lineId) {
 }
 
 /**
+ * Tüm hatların sefer saatleri (hat ID'si → gün tipi → saatler). İsolate başına, veri sürümü başına bir kez okunur
+ * (~4.400 satır); sonraki her "sıradaki sefer" listesi bellekten hesaplanır.
+ * @param {D1Database} db
+ */
+export function getAllSchedules(db) {
+	return cached(db, "schedules", async () => {
+		// Birincil anahtar sırası (line_id, day_type, time): sıralama için ayrı tarama yok, her satır bir kez okunur.
+		const { results } = await db.prepare("SELECT line_id, day_type, time FROM departures ORDER BY line_id, day_type, time").all();
+		const out = {};
+		for (const r of results) {
+			out[r.line_id] ??= { hafta_ici: [], cumartesi: [], pazar: [] };
+			out[r.line_id][r.day_type].push(r.time);
+		}
+		return out;
+	});
+}
+
+/**
  * Hattın rota geometrisi: [[[lat, lng], ...], ...]
  * @param {D1Database} db
  * @param {number} lineId

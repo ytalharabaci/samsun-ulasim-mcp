@@ -6,18 +6,20 @@ import { Photo } from "../components/ui/Photo.jsx";
 import { Skeleton } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
 import { TRAM_GROUP } from "../lines.js";
-import { DAYS, tl, useAsync, useDayParam, useMinuteTick } from "../lib.js";
+import { DAYS, tl, useAsync, useClock, useDayParam } from "../lib.js";
+import { tramNow } from "../now.js";
 import { headwayTable, headwayText, stationGroups } from "../tram.js";
 
 const range = ({ min, max }) => (min === max ? `${min} dk` : `${min}–${max} dk`);
 
 /** Tramvay: kaynakta saat listesi yok; şu anki ve gün bazlı sefer sıklığı, istasyonlar, kademe ücretleri. */
 export default function TramDetail() {
-	const tick = useMinuteTick();
-	const now = useAsync(() => api.tram(), [tick]);
+	// Sıklık tablosu bir kez alınır; "şu an" her dakika tarayıcıda hesaplanır.
+	const clock = useClock();
 	const info = useAsync(() => api.tramInfo(), []);
+	const now = info.data ? tramNow(info.data.headways, clock) : null;
 	const [day, setDay] = useDayParam();
-	const activeDay = day ?? now.data?.when.dayType ?? "hafta_ici";
+	const activeDay = day ?? clock.dayType;
 
 	if (info.error) return <ErrorNotice error={info.error} />;
 	const table = info.data ? headwayTable(info.data.headways, activeDay) : null;
@@ -33,7 +35,7 @@ export default function TramDetail() {
 					</div>
 				</div>
 				<div className="mt-4">
-					<TramNow data={now.data} />
+					<TramNow data={now} />
 				</div>
 			</Card>
 
@@ -51,7 +53,7 @@ export default function TramDetail() {
 			/>
 
 			<Card title="Sefer sıklığı" id="siklik">
-				<Tabs label="Gün" idBase="tram-gun" items={DAYS} value={activeDay} onChange={(d) => setDay(d === now.data?.when.dayType ? null : d)} />
+				<Tabs label="Gün" idBase="tram-gun" items={DAYS} value={activeDay} onChange={(d) => setDay(d === clock.dayType ? null : d)} />
 				<TabPanel idBase="tram-gun" value={activeDay} className="mt-4">
 					{!table ? (
 						<Skeleton className="h-48 w-full" />

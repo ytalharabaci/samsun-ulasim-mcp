@@ -6,14 +6,16 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // Workbox eşleştirici fonksiyonları toString ile sw.js'e kopyalanır:
 // dışarıdaki bir yardımcıya başvuramazlar, her biri kendi içinde tam olmalı.
-// Halka açık API (/api/admin hariç). Önce ağ, yoksa son hâl: "şu an"a bağlı yanıtlar (/…/departures, /api/next, /api/cable-car, /api/airport/…)
-// ve panelden değişince hemen görünmesi gereken duyurular ile SSS. Geri kalanı (hatlar, tarife) önce önbellek.
+// Halka açık API (/api/admin hariç). Önce ağ, yoksa son hâl: sefer tablosu (/api/timetable; ETag ile doğrulanır, çoğu zaman 304),
+// "şu an"a bağlı yanıtlar ve panelden değişince hemen görünmesi gereken duyurular ile SSS. Arayüz bunları sayfa açılışında
+// bir kez ister; "sıradaki sefer"i dakikada bir tarayıcıda hesaplar. Geri kalanı (hatlar, tarife) önce önbellek.
 const publicFresh = ({ url, sameOrigin, request }) =>
 	sameOrigin &&
 	request.method === "GET" &&
 	url.pathname.startsWith("/api/") &&
 	!url.pathname.startsWith("/api/admin") &&
 	(url.pathname.endsWith("/departures") ||
+		url.pathname === "/api/timetable" ||
 		url.pathname === "/api/next" ||
 		url.pathname === "/api/cable-car" ||
 		url.pathname.startsWith("/api/airport/") ||
@@ -25,6 +27,7 @@ const publicStatic = ({ url, sameOrigin, request }) =>
 	url.pathname.startsWith("/api/") &&
 	!url.pathname.startsWith("/api/admin") &&
 	!url.pathname.endsWith("/departures") &&
+	url.pathname !== "/api/timetable" &&
 	url.pathname !== "/api/next" &&
 	url.pathname !== "/api/cable-car" &&
 	!url.pathname.startsWith("/api/airport/") &&

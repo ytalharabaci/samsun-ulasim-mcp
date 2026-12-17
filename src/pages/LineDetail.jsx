@@ -12,7 +12,9 @@ import { LineBadge } from "../components/ui/LineBadge.jsx";
 import { Skeleton } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
 import { destination, lineTitle, titleCaseTr, typeLabel } from "../lines.js";
-import { DAYS, tl, useAsync, useDayParam, useFavorites, useMinuteTick } from "../lib.js";
+import { DAYS, tl, useAsync, useClock, useDayParam, useFavorites, useTimetable } from "../lib.js";
+import { lineNow } from "../now.js";
+import { whenOf, withDay } from "../../worker/time.js";
 
 const LineMap = lazy(() => import("../components/LineMap.jsx"));
 
@@ -20,8 +22,9 @@ export default function LineDetail({ id }) {
 	const [, navigate] = useLocation();
 	const line = useAsync(() => api.line(id), [id]);
 	const [day, setDay] = useDayParam();
-	const tick = useMinuteTick();
-	const deps = useAsync(() => api.departures(id, { day: day ?? undefined, limit: 3 }), [id, day, tick]);
+	// Sefer tablosu bir kez alınır (liste ekranıyla ortak); sıradaki sefer her dakika tarayıcıda hesaplanır.
+	const clock = useClock();
+	const timetable = useTimetable();
 	const { isFav, toggle } = useFavorites();
 
 	if (line.error) return <ErrorNotice error={line.error} />;
@@ -29,10 +32,11 @@ export default function LineDetail({ id }) {
 
 	const l = line.data;
 	const directions = [l, ...l.otherDirections.filter((o) => o.isNight === l.isNight)].sort((a, b) => a.id - b.id);
-	const dir = deps.data?.directions?.find((d) => d.id === id); // önceki hattın yanıtı bir an görünmesin
-	const when = deps.data?.when;
-	const isToday = !day || day === when?.dayType;
-	const activeDay = day ?? when?.dayType ?? "hafta_ici";
+	const dayClock = day ? withDay(clock, day) : clock; // başka gün seçildiyse o günün tarifesi
+	const dir = timetable.data ? lineNow(timetable.data.lines[id], dayClock, 3) : null;
+	const when = whenOf(dayClock);
+	const isToday = !day || day === clock.dayType;
+	const activeDay = dayClock.dayType;
 	const fav = isFav(l.id);
 
 	return (
@@ -77,7 +81,7 @@ export default function LineDetail({ id }) {
 			</Card>
 
 			<Card title="Sefer saatleri" id="saatler">
-				<Tabs label="Gün" idBase="gun" items={DAYS} value={activeDay} onChange={(d) => setDay(d === when?.dayType ? null : d)} />
+				<Tabs label="Gün" idBase="gun" items={DAYS} value={activeDay} onChange={(d) => setDay(d === clock.dayType ? null : d)} />
 				<TabPanel idBase="gun" value={activeDay} className="mt-4">
 					<TimeGrid dir={dir} when={when} isToday={isToday} />
 				</TabPanel>

@@ -1,13 +1,16 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { fileKey } from "./files.js";
 import admin from "./routes/admin.js";
 import api from "./routes/api.js";
 import { handleMcp } from "./routes/mcp.js";
+import { rateLimit } from "./ratelimit.js";
 import { securityHeaders } from "./security.js";
 
 const app = new Hono();
 
 app.use(securityHeaders);
+app.use(rateLimit); // 429 sınırı aşan isteği D1'e ve analitiğe dokunmadan döndürür
 
 app.get("/api/health", async (c) => {
 	const { results } = await c.env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('data_version', 'data_date')").all();
@@ -17,7 +20,9 @@ app.get("/api/health", async (c) => {
 
 app.route("/api/admin", admin);
 app.route("/api", api);
-app.all("/mcp", (c) => handleMcp(c.req.raw, c.env, c.executionCtx));
+// MCP mesajları küçük JSON-RPC gövdeleri; büyük gövde ayrıştırılmadan reddedilir.
+const mcpBodyLimit = bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "İstek gövdesi çok büyük" }, 413) });
+app.all("/mcp", mcpBodyLimit, (c) => handleMcp(c.req.raw, c.env, c.executionCtx));
 
 // Hat PDF'leri R2'den (pdfs/…); dosya adları değişmez, uzun süre önbelleğe alınabilir.
 app.get("/pdf/:file{[A-Za-z0-9_.-]+\\.pdf}", async (c) => {
