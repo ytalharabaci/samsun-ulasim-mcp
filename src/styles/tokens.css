@@ -164,6 +164,13 @@
 
 /* Halka açık arayüz ve panelin paylaştığı birkaç form/düğme sınıfı */
 @layer components {
+	/* Paneldeki sürüklenebilir durak işaretçisi (L.divIcon className) */
+	.stop-pin {
+		border-radius: 50%;
+		background: var(--brand);
+		border: 3px solid var(--surface);
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+	}
 	.btn {
 		@apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-transparent px-4 text-base font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60;
 	}

@@ -24,5 +24,6 @@ describe("güvenlik başlıkları", () => {
 		expect(csp).toContain("frame-ancestors 'none'");
 		expect(csp).toContain("object-src 'none'");
 		expect(csp).not.toContain("unsafe-eval");
+		expect(csp).not.toContain("unsafe-inline");
 	});
 });
