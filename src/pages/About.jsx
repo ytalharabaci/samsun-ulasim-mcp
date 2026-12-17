@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { api } from "../api.js";
+import { InstallCard } from "../components/InstallCard.jsx";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
 import { longDate, useAsync } from "../lib.js";
@@ -57,6 +58,8 @@ export default function About() {
 					licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/deed.tr",
 				}}
 				/>
+
+				<InstallCard variant="section" />
 
 				<Section title="Veri nereden geliyor?">
 					<p>
