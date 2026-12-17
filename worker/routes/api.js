@@ -3,6 +3,7 @@ import { routePath } from "hono/route";
 import { track } from "../analytics.js";
 import { fareForPlan, findLines, findStops, InputError, lineDetail, NotFoundError, tariff } from "../services.js";
 import { getAnnouncement, listAnnouncements, listFaq } from "../content-services.js";
+import { airportLines, airportNext, airportTrips, SAMAIR_URL } from "../airport-services.js";
 import { cableCarInfo, departures, nextForAllLines, tramInfo } from "../timetable.js";
 
 const api = new Hono();
@@ -11,6 +12,7 @@ const api = new Hono();
 function lineRef(path) {
 	if (path.includes("/tram/")) return "tramvay";
 	if (path.endsWith("/cable-car")) return "teleferik";
+	if (path.includes("/airport")) return "havalimani";
 	return path.match(/\/lines\/(\d+)/)?.[1] ?? null;
 }
 
@@ -61,6 +63,20 @@ api.get("/next", async (c) => {
 });
 
 api.get("/tram", async (c) => c.json(await tramInfo(c.env.DB)));
+
+// Havalimanı servisi: hatlar/duraklar seyrek değişir; seferler tarih bazlı ve panelden eklenir.
+api.get("/airport", async (c) => c.json({ lines: await airportLines(c.env.DB), source: SAMAIR_URL }));
+
+api.get("/airport/next", async (c) => {
+	const { line, from, limit } = c.req.query();
+	c.header("cache-control", "no-store");
+	return c.json(await airportNext(c.env.DB, { line, from, limit: limit ? Math.min(Number(limit) || 5, 20) : 8 }));
+});
+
+api.get("/airport/trips", async (c) => {
+	c.header("cache-control", "no-cache");
+	return c.json(await airportTrips(c.env.DB, { date: c.req.query("date") }));
+});
 
 api.get("/cable-car", async (c) => {
 	c.header("cache-control", "no-store"); // açık/kapalı "şu an"a bağlı

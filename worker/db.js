@@ -100,7 +100,7 @@ export async function getCatalog(db) {
 }
 
 /** Versiyon anahtarlı küçük LRU benzeri önbellek. */
-async function cached(db, key, load) {
+export async function cached(db, key, load) {
 	const version = await getVersion(db);
 	const k = `${version}:${key}`;
 	if (lineCache.has(k)) return lineCache.get(k);

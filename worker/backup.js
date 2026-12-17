@@ -1,6 +1,7 @@
 // D1 ↔ R2 yedekleme. Yedek, parse çıktısıyla aynı "bundle" formatındadır (+ tramStations, announcements, faq),
 // böylece geri yükleme de importBundle ile tek atomik batch olarak yapılır.
 import { CABLE_CAR_SQL, cableCarHours } from "./db.js";
+import { exportAirport } from "./airport-import.js";
 import { fileKey } from "./files.js";
 
 export const BACKUP_PREFIX = "backups/";
@@ -38,6 +39,8 @@ export async function exportBundle(db) {
 	const stopCodes = byLine(lineStops.results, (r) => r.stop_code);
 	const shapeOf = new Map(shapes.results.map((s) => [s.line_id, JSON.parse(s.coords)]));
 
+	const airport = await exportAirport(db);
+
 	return {
 		generatedAt: new Date().toISOString(),
 		source: "d1-export",
@@ -71,6 +74,7 @@ export async function exportBundle(db) {
 		})),
 		tramStations: stations.results,
 		cableCar: cableCarHours(cableCar.results),
+		airport,
 		// Panel içeriği: görseller R2'de kalır, burada yalnızca anahtarları var
 		announcements: announcements.results,
 		faq: faq.results,

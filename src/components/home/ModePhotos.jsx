@@ -28,16 +28,25 @@ const MODES = [
 		height: 533,
 		alt: "Arkasında deniz görünen, halata asılı kırmızı teleferik kabinleri",
 	},
+	{
+		href: "/havalimani",
+		label: "Havalimanı servisi",
+		text: "Merkez ve ilçelerden havalimanına, uçuşlara göre seferler",
+		src: "/images/havalimani-servisi.webp",
+		width: 800,
+		height: 533,
+		alt: "Çarşamba Havalimanı terminali önünde bekleyen beyaz servis otobüsü",
+	},
 ];
 
-/** Ana sayfa: otobüs, tramvay ve teleferik için fotoğraflı geçiş kartları. */
+/** Ana sayfa: otobüs, tramvay, teleferik ve havalimanı servisi için fotoğraflı geçiş kartları. */
 export function ModePhotos() {
 	return (
 		<section aria-labelledby="ulasim-baslik">
 			<h2 id="ulasim-baslik" className="mb-3 text-xl font-bold">
-				Otobüs, tramvay ve teleferik
+				Ulaşım seçenekleri
 			</h2>
-			<ul className="grid gap-3 sm:grid-cols-3">
+			<ul className="grid gap-3 sm:grid-cols-2">
 				{MODES.map((m) => (
 					<li key={m.href}>
 						<Link

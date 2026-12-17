@@ -11,6 +11,7 @@ import { body, HttpError, write } from "./admin-shared.js";
 import content from "./admin-content.js";
 import stops from "./admin-stops.js";
 import tariffRoutes from "./admin-tariffs.js";
+import airportRoutes from "./admin-airport.js";
 
 const BUNDLE_KEY = "data/bundle.json";
 
@@ -143,6 +144,7 @@ admin.put("/lines/:id/departures/:day", async (c) => {
 admin.route("/stops", stops);
 admin.route("/content", content);
 admin.route("/", tariffRoutes);
+admin.route("/airport", airportRoutes);
 
 // ---- Tramvay istasyonları (kaynakta yok, buradan girilir) -----------------
 

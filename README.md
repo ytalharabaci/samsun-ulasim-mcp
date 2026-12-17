@@ -40,6 +40,7 @@ ChatGPT'ye bağlı sunucuya doğal dille sorulan iki soru. İlkinde model aktarm
 | `get_next_departures` | İstanbul saatine göre sıradaki seferler; tramvay için sefer sıklığı, teleferik için açık/kapalı durumu. |
 | `calculate_fare` | Aktarmalı bir yolculuğun toplam ücreti, adım adım ve uygulanan kuralla. |
 | `get_fare_tariff` | Genel tarife (otobüs, tramvay, teleferik) ve aktarma kuralı. |
+| `get_airport_shuttle` | Havalimanı servisi: binilecek durak, ücret ve uçuşlara göre sıradaki servisler. |
 | `get_announcements` | Yayındaki duyurular, istenirse bir hatla sınırlı. |
 
 ### Bağlanma

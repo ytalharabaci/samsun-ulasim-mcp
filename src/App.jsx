@@ -12,6 +12,7 @@ import AnnouncementDetail from "./pages/AnnouncementDetail.jsx";
 import Announcements from "./pages/Announcements.jsx";
 import Documents from "./pages/Documents.jsx";
 import Faq from "./pages/Faq.jsx";
+import Airport from "./pages/Airport.jsx";
 import CableCar from "./pages/CableCar.jsx";
 import Home from "./pages/Home.jsx";
 
@@ -62,6 +63,7 @@ function PublicApp() {
 					<Switch>
 						<Route path="/" component={Home} />
 						<Route path="/teleferik" component={CableCar} />
+						<Route path="/havalimani" component={Airport} />
 						<Route path="/ucret" component={FareCalc} />
 						<Route path="/favoriler" component={Favorites} />
 						<Route path="/duyurular" component={Announcements} />

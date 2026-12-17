@@ -20,6 +20,7 @@ export const FOOTER_GROUPS = [
 			{ href: "/hatlar", label: "Hatlar ve sefer saatleri" },
 			{ href: "/tramvay", label: "Tramvay" },
 			{ href: "/teleferik", label: "Teleferik" },
+			{ href: "/havalimani", label: "Havalimanı servisi" },
 			{ href: "/sefer-bilgilendirme", label: "Sefer bilgilendirme belgeleri" },
 			{ href: "/ucret", label: "Ücret hesaplama" },
 		],
