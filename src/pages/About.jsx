@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { InstallCard } from "../components/InstallCard.jsx";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
+import { REPO_URL } from "../components/ui/nav.js";
 import { longDate, useAsync } from "../lib.js";
 
 const EXAMPLES = [
@@ -103,6 +104,16 @@ export default function About() {
 						<Link href="/duyurular" className="link">
 							duyurularda
 						</Link>
+						.
+					</p>
+				</Section>
+
+				<Section title="Kaynak kodu">
+					<p>
+						Projenin tüm kodu (MCP sunucusu, REST API, bu web uygulaması ve yönetim paneli) açık:{" "}
+						<a href={REPO_URL} className="link" target="_blank" rel="noopener noreferrer">
+							GitHub'da inceleyin
+						</a>
 						.
 					</p>
 				</Section>

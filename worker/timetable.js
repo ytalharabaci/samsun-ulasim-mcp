@@ -1,13 +1,15 @@
 // Sefer saatleri: sıradaki seferler, tüm hatların özet listesi, tramvay sıklığı. Saatler hep İstanbul saati.
 import { getAllSchedules, getCatalog, getSchedule } from "./db.js";
 import { trNormalize } from "./search.js";
-import { CABLE_CAR_REF, fareRows, InputError, resolveLines, summary, TRAM_REF } from "./services.js";
+import { ferryNext } from "./ferry.js";
+import { CABLE_CAR_REF, FERRY_REF, fareRows, InputError, resolveLines, summary, TRAM_REF } from "./services.js";
 import { cableCarStatusAt, DAY_LABEL, istanbulClock, nextDepartures, nextForAll, resolveQueryTime, tramHeadwayAt, whenOf } from "./time.js";
 
 /**
- * Sıradaki seferler (İstanbul saati). Tramvay için sefer sıklığı, teleferik için açık/kapalı durumu döner.
+ * Sıradaki seferler (İstanbul saati). Tramvay için sefer sıklığı, teleferik için açık/kapalı durumu,
+ * feribot için iki iskelenin sıradaki kalkışları döner.
  * @param {D1Database} db
- * @param {string | number} ref hat ID'si, hat kodu, "tramvay" ya da "teleferik"
+ * @param {string | number} ref hat ID'si, hat kodu, "tramvay", "teleferik" ya da "feribot"
  * @param {{ at?: string, day?: any, limit?: number, now?: Date }} [opts]
  */
 export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
@@ -26,6 +28,9 @@ export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
 	}
 	if (trNormalize(String(ref)) === CABLE_CAR_REF) {
 		return { mode: "teleferik", when, status: cableCarStatusAt(catalog.cableCar, clock) };
+	}
+	if (trNormalize(String(ref)) === FERRY_REF) {
+		return { mode: "feribot", when, piers: ferryNext(catalog.ferry.piers, clock, limit) };
 	}
 
 	const lines = resolveLines(catalog, ref);
@@ -87,5 +92,19 @@ export async function cableCarInfo(db, { now } = {}) {
 		when: { date: clock.date, time: clock.time, timezone: "Europe/Istanbul" },
 		status: cableCarStatusAt(cableCar, clock),
 		fares: fareRows(tariffs, "teleferik"),
+	};
+}
+
+/**
+ * Deniz ulaşımı sayfası: feribot kalkış saatleri (her gün aynı), yolcu ve araç ücretleri, gece tarifesi çarpanı,
+ * Samsunum gezi gemilerinin ücretleri. "Sıradaki kalkış"ı arayüz hesaplar; yanıt veri sürümüne bağlı (ETag).
+ * @param {D1Database} db
+ */
+export async function ferryInfo(db) {
+	const { ferry, tariffs } = await getCatalog(db);
+	return {
+		piers: ferry.piers,
+		nightMultiplier: ferry.nightMultiplier,
+		fares: { yolcu: fareRows(tariffs, "feribot"), arac: fareRows(tariffs, "feribot-arac").sort((a, b) => a.tam - b.tam), gemi: fareRows(tariffs, "gemi") },
 	};
 }

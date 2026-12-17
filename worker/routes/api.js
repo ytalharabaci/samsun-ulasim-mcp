@@ -6,7 +6,7 @@ import { getAnnouncement, listAnnouncements, listFaq } from "../content-services
 import { airportLines, airportNext, airportTrips, SAMAIR_URL } from "../airport-services.js";
 import { getVersion } from "../db.js";
 import { etagMatches, versionEtag } from "../etag.js";
-import { cableCarInfo, departures, nextForAllLines, timetableAll, tramInfo } from "../timetable.js";
+import { cableCarInfo, departures, ferryInfo, nextForAllLines, timetableAll, tramInfo } from "../timetable.js";
 
 const api = new Hono();
 
@@ -14,6 +14,7 @@ const api = new Hono();
 function lineRef(path) {
 	if (path.includes("/tram/")) return "tramvay";
 	if (path.endsWith("/cable-car")) return "teleferik";
+	if (path.endsWith("/ferry")) return "feribot";
 	if (path.includes("/airport")) return "havalimani";
 	return path.match(/\/lines\/(\d+)/)?.[1] ?? null;
 }
@@ -83,6 +84,9 @@ api.get("/next", async (c) => {
 	c.header("cache-control", "no-store");
 	return c.json(await nextForAllLines(c.env.DB));
 });
+
+// Deniz ulaşımı: feribot saatleri ve ücretleri, gezi gemileri. Sıradaki kalkışı arayüz hesaplar.
+api.get("/ferry", versioned, async (c) => c.json(await ferryInfo(c.env.DB)));
 
 api.get("/tram", versioned, async (c) => c.json(await tramInfo(c.env.DB)));
 

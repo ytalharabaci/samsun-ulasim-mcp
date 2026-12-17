@@ -35,7 +35,7 @@ const checks = [
 		const health = await res.json();
 		if (!(health.dataVersion > 0)) throw new Error(`dataVersion ${health.dataVersion}`);
 	}],
-	...["/", "/hatlar", "/teleferik", "/havalimani", "/duyurular", "/sss"].map((path) => [`sayfa: ${path} açılıyor`, async () => expectStatus(await get(path), 200)]),
+	...["/", "/hatlar", "/teleferik", "/havalimani", "/deniz", "/duyurular", "/sss"].map((path) => [`sayfa: ${path} açılıyor`, async () => expectStatus(await get(path), 200)]),
 	["güvenlik: sayfada CSP başlığı var", async () => {
 		const csp = (await get("/")).headers.get("content-security-policy") ?? "";
 		if (!csp.includes("frame-ancestors 'none'")) throw new Error("CSP eksik");

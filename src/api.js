@@ -38,6 +38,7 @@ export const api = {
 	line: (id) => request(`/api/lines/${id}`),
 	tramInfo: () => request("/api/tram"),
 	cableCar: () => request("/api/cable-car", { cache: false }),
+	ferry: () => request("/api/ferry"),
 	airport: () => request("/api/airport"),
 	airportTrips: ({ days } = {}) => request(`/api/airport/trips${qs({ days })}`, { cache: false }),
 	timetable: () => request("/api/timetable", { cache: false, shared: true }),

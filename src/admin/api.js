@@ -42,6 +42,7 @@ export const adminApi = {
 	saveTariffs: (tariffs) => put("/tariffs", { tariffs }),
 	saveRules: (rules) => put("/transfer-rules", rules),
 	saveCableCar: (hours) => put("/cable-car", hours),
+	saveFerry: (ferry) => put("/ferry", ferry),
 
 	airportTrips: (date) => admin(`/airport/trips?date=${date}`),
 	addAirportTrip: (trip) => post("/airport/trips", trip),
