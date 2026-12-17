@@ -36,7 +36,7 @@ Bağlanmak için hesap ya da anahtar gerekmez. Claude, ChatGPT ve Gemini için a
 5. Yeni bir sohbette sorun: “R4 sıradaki sefer ne zaman?”
 
 Ücretsiz planda bir özel bağlayıcı eklenebilir. Team ve Enterprise planlarında bağlayıcıyı kuruluş sahibi ekler.',
- 'images/announcements/claude-ile-baglanin.webp', NULL, 1, '2026-12-15T08:00:00.000Z'),
+ 'images/announcements/claude-baglanti.webp', NULL, 1, '2026-12-15T08:00:00.000Z'),
 (3,
  'ChatGPT ile bağlanın',
  'ChatGPT’de özel MCP sunucusu olarak ekleyin; hat, sefer ve ücret sorularınızı sohbette sorun.',
@@ -50,7 +50,7 @@ Bağlanmak için hesap ya da anahtar gerekmez. Claude, ChatGPT ve Gemini için a
 6. Sohbette @ yazıp Samsun Ulaşım’ı seçin ve sorun: “R4 sıradaki sefer ne zaman?”
 
 Bu özellik planınıza ve çalışma alanınızın ayarlarına göre açık ya da kapalı olabilir.',
- 'images/announcements/chatgpt-ile-baglanin.webp', NULL, 1, '2026-12-14T08:00:00.000Z'),
+ 'images/announcements/chatgpt-baglanti.webp', NULL, 1, '2026-12-14T08:00:00.000Z'),
 (4,
  'Gemini ile bağlanın',
  'Gemini CLI kullanıyorsanız Samsun Ulaşım’ı tek komutla ekleyebilirsiniz.',
@@ -61,7 +61,7 @@ gemini mcp add --transport http samsun-ulasim https://samsun-ulasim.ytalharabaci
 Komut sunucuyu ayarlar dosyanıza (settings.json) ekler. Ardından Gemini CLI’ı açıp sorun: “R4 sıradaki sefer ne zaman?” Sunucunun araçlarını /mcp komutuyla görebilirsiniz.
 
 Sunucu kimlik doğrulama istemez; ek bir ayar gerekmez.',
- 'images/announcements/gemini-ile-baglanin.webp', NULL, 1, '2026-12-13T08:00:00.000Z'),
+ 'images/announcements/gemini-baglanti.webp', NULL, 1, '2026-12-13T08:00:00.000Z'),
 (5,
  'Güvenliğimiz Cloudflare altyapısıyla sağlanıyor',
  'Uygulama Cloudflare üzerinde çalışıyor; yönetim paneli Cloudflare Access ile korunuyor ve her sürüm yayına çıkmadan önce güvenlik taramasından geçiyor.',
