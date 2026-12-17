@@ -19,7 +19,7 @@ export default function Announcements() {
 		<>
 			<PageHeader
 				title="Duyurular"
-				description="Hat, güzergâh ve sefer değişiklikleri."
+				description="Hat ve sefer değişiklikleri, uygulamadaki yenilikler."
 				crumbs={[{ href: "/", label: "Ana sayfa" }, { label: "Duyurular" }]}
 			/>
 			<div className="mx-auto max-w-page px-4 py-5 sm:py-6 lg:px-6 lg:py-8">
