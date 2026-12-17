@@ -259,7 +259,7 @@ Yerelde Access secret'ları yokken panel yalnızca localhost'tan açılır (`dev
 - Güvenlik başlıkları iki yerde: statik dosyalar `public/_headers`, Worker yanıtları `worker/security.js`. Test ikisinin aynı kaldığını denetler. Yeni bir dış kaynak (CDN, tile sunucusu) eklersen CSP'ye de ekle.
 - Ortak R2: Worker R2'ye her erişimde `fileKey(env, key)` kullanır; D1'deki `image_key` öneksizdir.
 
-Ayrıntılı akış ve kurulum: `docs/ci-cd.md`.
+Ayrıntılı akış ve kurulum: `docs/ci-cd.md`. Ayrı Cloudflare hesabına taşıma planı (28 Aralık 2026 sonrası): `docs/hesap-tasima.md`.
 
 ## Çalışma akışı ve skill'ler
 
