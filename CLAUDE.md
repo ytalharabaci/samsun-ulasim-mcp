@@ -2,7 +2,7 @@
 
 Samsun toplu taşıma verisini (otobüs, tramvay, teleferik, havalimanı servisi, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır. Veri D1'de durur ve Access ile korunan bir yönetim panelinden düzenlenir.
 
-Canlı adres: https://samsunulasim.com (MCP: `/mcp`, panel: `/admin`; eski https://samsun-ulasim.ytalharabaci.workers.dev de açık, sayfalar canonical ile alan adına işaret eder). İletişim: bilgi@samsunulasim.com · Staging: https://samsun-ulasim-staging.ytalharabaci.workers.dev
+Canlı adres: https://samsunulasim.com (MCP: `/mcp`, panel: https://admin.samsunulasim.com/admin; eski https://samsun-ulasim.ytalharabaci.workers.dev de açık, sayfalar canonical ile alan adına işaret eder). İletişim: bilgi@samsunulasim.com · Staging: https://staging.samsunulasim.com (panel: https://staging-admin.samsunulasim.com/admin; workers.dev adresi de açık)
 
 ## Bu proje ne için var
 
@@ -58,13 +58,13 @@ Kimlikler tek yerde: `resources.js` (`cloudflare.config.ts`, `scripts/*.js` ve `
 | Kaynak | Production | Staging |
 |---|---|---|
 | Worker | `samsun-ulasim` | `samsun-ulasim-staging` |
-| Alan adı | `samsunulasim.com` (Custom Domain, `resources.js` `domains`; workers.dev de açık) | yok (yalnızca workers.dev) |
+| Alan adı | `samsunulasim.com`, panel `admin.samsunulasim.com` (Custom Domain, `resources.js` `domains`; workers.dev de açık) | `staging.samsunulasim.com`, panel `staging-admin.samsunulasim.com` (tek seviye: ücretsiz sertifika `admin.staging…`'i kapsamaz) |
 | D1 (EEUR) | `samsun-ulasim` (`6d7567ee-…`) | `samsun-ulasim-staging` (`b0ae7252-…`) |
 | R2 | `samsun-ulasim-files` (ortak): `pdfs/`, `data/bundle.json`, `snapshots/`, `backups/`, `images/` | aynı bucket, `staging/` önekiyle; `pdfs/` ortak |
 | Analytics Engine | `samsun_ulasim_events` | `samsun_ulasim_events_staging` |
 | Access uygulaması | "Samsun Ulaşım yönetim paneli" | "Samsun Ulaşım yönetim paneli (staging)" |
 
-Access uygulamalarının ikisi de `/admin` ve `/api/admin` yollarını korur, yalnızca proje sahibinin e-postasına izin verir.
+Access uygulamalarının ikisi de `/admin` ve `/api/admin` yollarını korur (panel host'u, site host'u ve workers.dev'de), yalnızca proje sahibinin e-postasına izin verir.
 | Rate Limiting | `API_LIMIT`, `MCP_LIMIT` (namespace'ler `resources.js`'te, ortam başına ayrı) |
 | Analytics SQL binding | `ANALYTICS_SQL`: panel analitiğini token'sız sorgular (SQL API: tablo `events.analyticsEngine.samsun_ulasim_events`, örnekleme sütunu `sampleInterval`) |
 | Secret'lar | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN` (her Worker'da kendi Access uygulamasının değeri) |
@@ -99,6 +99,7 @@ samsun-ulasim-mcp/
 │   ├── seed-content.js           # başlangıç duyuruları + SSS (data/content/) → D1, kapak görselleri → R2
 │   ├── migrate.js                # D1 migrasyonları, hedef ortama göre
 │   ├── seo.js                    # robots.txt + sitemap.xml üreticisi (vite.config.js build'de çağırır), testli
+│   ├── redirects.js  redirect-rules.js # panel host'u yönlendirme kuralları (saf, testli) + zone'a yazan script (varsayılan --dry-run)
 │   └── smoke-remote.js  smoke-lib.js  # yayın sonrası smoke (CI), saf MCP ayrıştırıcısı testli
 ├── worker/
 │   ├── index.js                  # Hono app: /api, /api/admin, /mcp, /pdf/:file, /img/…
@@ -194,7 +195,8 @@ Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını an
 - Asıl adres `TARGETS.production.url` (`https://samsunulasim.com`). Build bunu `VITE_SITE_URL` olarak gömer; her sayfa `<link rel="canonical">` ve `og:url`'ü bu adrese çevirir (`setCanonical`), workers.dev kopyası indekslenmez.
 - `robots.txt` ve `sitemap.xml` build'de üretilir (`scripts/seo.js`): production'da `/admin`, `/api/`, `/mcp` kapalı, sitemap halka açık sayfalar + her hat (`/hat/:id`); staging'de `Disallow: /` ve sitemap yok.
 - İletişim: `bilgi@samsunulasim.com` (`nav.js` `CONTACT_EMAIL`, footer, Hakkında, `/.well-known/security.txt`). Gelen posta Cloudflare Email Routing ile yönlendirilir; hedef adres koda yazılmaz.
-- Access uygulaması alan adını da kapsamalı (`samsunulasim.com/admin`, `/api/admin`); yoksa smoke'taki panel kontrolü düşer.
+- **Yönetim paneli ayrı host'ta** (`adminUrl`): aynı Worker, aynı `/admin` yolu. Sitedeki `/admin` panel host'una, panel host'unun kökü `/admin`'e 302 ile yönlenir. Kurallar kenarda (Single Redirects, Worker'a istek düşmez), `scripts/redirects.js`'ten üretilir: `node scripts/redirect-rules.js` önizler, `--check` Cloudflare'e doğrulatır, `--apply` yazar. `/api/admin` yönlendirilmez (Access + JWT korur).
+- Access uygulamaları panel host'unu da kapsamalı (`admin.samsunulasim.com/admin`, `/api/admin`; staging'de `staging-admin…`); yoksa smoke'taki panel kontrolü düşer. Smoke paneli `adminUrl`'de, yönlendirmeyi site host'unda denetler.
 
 ## PWA ve çevrimdışı
 

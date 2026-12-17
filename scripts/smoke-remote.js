@@ -2,15 +2,19 @@
 // (MCP'den sıradaki sefer ve aktarmalı ücret) doğru cevap verdiğini doğrular. CI her deploy'dan sonra çalıştırır.
 //
 // Kullanım: node scripts/smoke-remote.js [--mode staging] [--url https://...]
+// --url verilirse panel de o adreste denetlenir, panel host'una yönlendirme kontrolü atlanır.
 
 import { modeFromArgs, targetFor } from "../resources.js";
 import { mcpToolText } from "./smoke-lib.js";
 
 const urlArg = process.argv.indexOf("--url");
-const base = (urlArg > 0 ? process.argv[urlArg + 1] : targetFor(modeFromArgs()).url).replace(/\/$/, "");
+const target = targetFor(modeFromArgs());
+const base = (urlArg > 0 ? process.argv[urlArg + 1] : target.url).replace(/\/$/, "");
+// Yönetim paneli ayrı host'ta; sitedeki /admin oraya yönlenir (scripts/redirect-rules.js).
+const adminBase = urlArg > 0 ? base : target.adminUrl;
 
-async function get(path, init) {
-	return fetch(base + path, { redirect: "manual", signal: AbortSignal.timeout(15_000), ...init });
+async function get(path, init, origin = base) {
+	return fetch(origin + path, { redirect: "manual", signal: AbortSignal.timeout(15_000), ...init });
 }
 
 async function mcp(name, args) {
@@ -45,7 +49,14 @@ const checks = [
 		expectStatus(res, 200);
 		if (!(await res.text()).includes("User-agent")) throw new Error("robots.txt içeriği beklenmedik");
 	}],
-	...["/admin", "/api/admin/lines"].map((path) => [`panel: ${path} Access'e yönleniyor`, async () => expectStatus(await get(path), 302)]),
+	...["/admin", "/api/admin/lines"].map((path) => [`panel: ${adminBase}${path} Access'e yönleniyor`, async () => expectStatus(await get(path, {}, adminBase), 302)]),
+	...(adminBase === base
+		? []
+		: [["panel: sitedeki /admin panel host'una yönleniyor", async () => {
+				const res = await get("/admin");
+				expectStatus(res, 302);
+				if (!res.headers.get("location")?.startsWith(`${adminBase}/admin`)) throw new Error(`location: ${res.headers.get("location")}`);
+			}]]),
 	["MCP: R4 sıradaki seferler", async () => {
 		const text = await mcp("get_next_departures", { line: "R4" });
 		if (!/\(İstanbul\) itibarıyla/.test(text) || !text.includes("R4")) throw new Error(text.slice(0, 120));
@@ -60,10 +71,10 @@ const checks = [
  * Özel alan adı ilk bağlandığında DNS ve sertifika birkaç dakika sürebilir: adres cevap verene kadar bekle (en fazla ~5 dk).
  * Sonraki yayınlarda ilk denemede geçer.
  */
-async function waitUntilUp(tries = 30) {
+async function waitUntilUp(origin, tries = 30) {
 	for (let i = 1; i <= tries; i++) {
 		try {
-			if ((await get("/api/health")).ok) return;
+			if ((await get("/api/health", {}, origin)).ok) return;
 		} catch {
 			// DNS ya da TLS henüz hazır değil
 		}
@@ -72,7 +83,8 @@ async function waitUntilUp(tries = 30) {
 }
 
 console.log(`Smoke: ${base}`);
-await waitUntilUp();
+await waitUntilUp(base);
+if (adminBase !== base) await waitUntilUp(adminBase);
 let failed = 0;
 for (const [name, run] of checks) {
 	try {
