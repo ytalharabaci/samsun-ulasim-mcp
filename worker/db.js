@@ -2,6 +2,8 @@
 // katalog tek batch ile okunur ve data_version'a göre bellekte tutulur. Panel her yazmada
 // data_version'ı artırır; versiyon en fazla VERSION_TTL_MS'de bir kontrol edilir.
 
+import { FERRY_MULTIPLIER_SQL, FERRY_SQL, ferryData } from "./ferry.js";
+
 const VERSION_TTL_MS = 10_000;
 const MAX_LINE_CACHE = 200;
 
@@ -47,6 +49,7 @@ export function invalidate() {
  * @property {any[]} tramHeadways
  * @property {any[]} tramStations
  * @property {{ open: string | null, close: string | null }} cableCar
+ * @property {ReturnType<typeof ferryData>} ferry
  * @property {number} version
  */
 
@@ -55,7 +58,7 @@ export async function getCatalog(db) {
 	const version = await getVersion(db);
 	if (catalogMemo?.version === version) return catalogMemo.data;
 
-	const [lines, stops, lineStops, tariffs, rules, headways, stations, cableCar] = await db.batch([
+	const [lines, stops, lineStops, tariffs, rules, headways, stations, cableCar, ferryRows, ferryMultiplier] = await db.batch([
 		db.prepare(
 			"SELECT id, code, name, name_norm, mode, category, is_night, fare_full, fare_reduced, start_stop_code, end_stop_code, landmarks, landmarks_norm, pdf_key FROM lines",
 		),
@@ -66,6 +69,8 @@ export async function getCatalog(db) {
 		db.prepare("SELECT day_type, from_time, to_time, direction, segment, minutes FROM tram_headways"),
 		db.prepare("SELECT seq, name, lat, lng, zone FROM tram_stations ORDER BY seq"),
 		db.prepare(CABLE_CAR_SQL),
+		db.prepare(FERRY_SQL),
+		db.prepare(FERRY_MULTIPLIER_SQL),
 	]);
 
 	const lineStopMap = new Map();
@@ -94,6 +99,7 @@ export async function getCatalog(db) {
 		})),
 		tramStations: stations.results,
 		cableCar: cableCarHours(cableCar.results),
+		ferry: ferryData(ferryRows.results, ferryMultiplier.results),
 	};
 	catalogMemo = { version, data };
 	return data;

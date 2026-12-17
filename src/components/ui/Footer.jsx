@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { api } from "../../api.js";
 import { useAsync } from "../../lib.js";
 import { LogoMark } from "./Logo.jsx";
-import { CONTACT_EMAIL, FOOTER_GROUPS } from "./nav.js";
+import { CONTACT_EMAIL, FOOTER_GROUPS, REPO_URL } from "./nav.js";
 
 const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" });
 
@@ -27,6 +27,11 @@ export function Footer() {
 						İletişim:{" "}
 						<a href={`mailto:${CONTACT_EMAIL}`} className="link">
 							{CONTACT_EMAIL}
+						</a>
+					</p>
+					<p>
+						<a href={REPO_URL} className="link inline-flex min-h-11 items-center sm:min-h-9" target="_blank" rel="noopener noreferrer">
+							Kaynak kodu GitHub'da
 						</a>
 					</p>
 				</div>

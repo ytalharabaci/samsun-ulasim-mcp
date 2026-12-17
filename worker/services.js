@@ -8,6 +8,7 @@ export class InputError extends Error {}
 
 export const TRAM_REF = "tramvay";
 export const CABLE_CAR_REF = "teleferik";
+export const FERRY_REF = "feribot";
 
 /** Hattın sefer bilgilendirme belgesi (R2'deki PDF), yoksa null */
 const pdfUrl = (l) => (l.pdf_key ? `/pdf/${l.pdf_key.replace(/^pdfs\//, "")}` : null);
@@ -147,13 +148,15 @@ export async function tariff(db) {
 		tramvay: tariffs.filter((t) => t.mode === "tramvay").map(({ tier, label, full, reduced }) => ({ tier, label, tam: full, indirimli: reduced })),
 		otobus: tariffs.filter((t) => t.mode === "otobus").map(({ tier, label, full, reduced }) => ({ tier, label, tam: full, indirimli: reduced })),
 		teleferik: fareRows(tariffs, "teleferik"),
+		feribot: { yolcu: fareRows(tariffs, "feribot"), arac: fareRows(tariffs, "feribot-arac").sort((a, b) => a.tam - b.tam) },
+		gezintiGemileri: fareRows(tariffs, "gemi"),
 		aktarma: {
 			ucretsizPencereDk: rules.free_window_min,
 			ucretsizAktarmaSayisi: rules.free_transfer_count,
 			ucretliAktarmaTL: rules.paid_transfer_fee,
 			farkAlinir: Boolean(rules.charge_difference),
 		},
-		not: "Hatların kendi ücreti genel tarifeyi ezer. İndirimli = öğrenci/eğitim. Teleferik aktarma kuralına girmez, her geçiş ayrı ücretlidir.",
+		not: "Hatların kendi ücreti genel tarifeyi ezer. İndirimli = öğrenci/eğitim. Teleferik, feribot ve gezi gemileri aktarma kuralına girmez, her biniş ayrı ücretlidir. Feribotta araç ücreti araç başınadır.",
 	};
 }
 

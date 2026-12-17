@@ -13,6 +13,9 @@ export const NAV = [
 	{ href: "/favoriler", label: "Favoriler", match: (p) => p === "/favoriler", tab: true },
 ];
 
+/** Projenin kaynak kodu (açık depo). */
+export const REPO_URL = "https://github.com/ytalharabaci/samsun-ulasim-mcp";
+
 /** İletişim adresi (samsunulasim.com alan adında). */
 export const CONTACT_EMAIL = "bilgi@samsunulasim.com";
 
@@ -24,6 +27,7 @@ export const FOOTER_GROUPS = [
 			{ href: "/tramvay", label: "Tramvay" },
 			{ href: "/teleferik", label: "Teleferik" },
 			{ href: "/havalimani", label: "Havalimanı servisi" },
+			{ href: "/deniz", label: "Feribot ve gezi gemileri" },
 			{ href: "/sefer-bilgilendirme", label: "Sefer bilgilendirme belgeleri" },
 			{ href: "/ucret", label: "Ücret hesaplama" },
 		],

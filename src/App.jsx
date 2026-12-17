@@ -14,6 +14,7 @@ import Documents from "./pages/Documents.jsx";
 import Faq from "./pages/Faq.jsx";
 import Airport from "./pages/Airport.jsx";
 import CableCar from "./pages/CableCar.jsx";
+import Sea from "./pages/Sea.jsx";
 import Home from "./pages/Home.jsx";
 import { setCanonical } from "./lib.js";
 
@@ -65,6 +66,7 @@ function PublicApp() {
 					<Switch>
 						<Route path="/" component={Home} />
 						<Route path="/teleferik" component={CableCar} />
+						<Route path="/deniz" component={Sea} />
 						<Route path="/havalimani" component={Airport} />
 						<Route path="/ucret" component={FareCalc} />
 						<Route path="/favoriler" component={Favorites} />

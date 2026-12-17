@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 import { api } from "../api.js";
 import { InstallCard } from "../components/InstallCard.jsx";
-import { CONTACT_EMAIL } from "../components/ui/nav.js";
+import { CONTACT_EMAIL, REPO_URL } from "../components/ui/nav.js";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
 import { longDate, useAsync } from "../lib.js";
@@ -104,6 +104,16 @@ export default function About() {
 						<Link href="/duyurular" className="link">
 							duyurularda
 						</Link>
+						.
+					</p>
+				</Section>
+
+				<Section title="Kaynak kodu">
+					<p>
+						Projenin tüm kodu (MCP sunucusu, REST API, bu web uygulaması ve yönetim paneli) açık:{" "}
+						<a href={REPO_URL} className="link" target="_blank" rel="noopener noreferrer">
+							GitHub'da inceleyin
+						</a>
 						.
 					</p>
 				</Section>

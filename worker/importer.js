@@ -140,6 +140,20 @@ export async function importBundle(db, bundle) {
 		// Havalimanı servisi (eski bundle'larda yok; o zaman mevcut veri kalır)
 		...(bundle.airport ? airportStatements(db, bundle.airport) : []),
 
+		// Feribot kalkışları ve gece çarpanı (eski bundle'larda yok; o zaman mevcut veri kalır)
+		...(bundle.ferry?.departures
+			? [
+					db.prepare("DELETE FROM ferry_departures"),
+					...insertMany(
+						db,
+						"ferry_departures",
+						["pier", "time"],
+						Object.entries(bundle.ferry.departures).flatMap(([pier, times]) => times.map((t) => [pier, t])),
+					),
+					...(bundle.ferry.nightMultiplier ? [db.prepare(UPSERT_SETTING).bind("ferry_night_multiplier", String(bundle.ferry.nightMultiplier))] : []),
+				]
+			: []),
+
 		// Teleferik çalışma saatleri (eski bundle'larda yok; o zaman mevcut değerler kalır)
 		...(bundle.cableCar?.open && bundle.cableCar?.close
 			? [
