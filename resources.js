@@ -1,7 +1,7 @@
 // Cloudflare kaynakları, ortam (mod) başına. cloudflare.config.ts ve scripts/*.js buradan okur;
 // kimlikler tek yerde durur. Bunlar gizli değildir (hesap dışında işe yaramaz), secret'lar burada yok.
 
-/** @typedef {{ worker: string, d1Id: string, d1Name: string, dataset: string, filesPrefix: string, url: string, limitNamespaces: { api: string, mcp: string } }} Target */
+/** @typedef {{ worker: string, d1Id: string, d1Name: string, dataset: string, filesPrefix: string, url: string, domains: string[], limitNamespaces: { api: string, mcp: string } }} Target */
 
 export const BUCKET = "samsun-ulasim-files"; // iki ortamda ortak; staging kendi önekiyle yazar
 
@@ -13,7 +13,9 @@ export const TARGETS = {
 		d1Name: "samsun-ulasim",
 		dataset: "samsun_ulasim_events",
 		filesPrefix: "",
-		url: "https://samsun-ulasim.ytalharabaci.workers.dev",
+		// Asıl adres. workers.dev adresi de açık kalır (eski MCP bağlantıları bozulmasın); sayfalar canonical ile buraya işaret eder.
+		url: "https://samsunulasim.com",
+		domains: ["samsunulasim.com"],
 		// İstek sınırı sayaçları; hesap içinde benzersiz tam sayı. Ortamlar sayaç paylaşmasın diye ayrı.
 		limitNamespaces: { api: "1101", mcp: "1102" },
 	},
@@ -24,6 +26,7 @@ export const TARGETS = {
 		dataset: "samsun_ulasim_events_staging",
 		filesPrefix: "staging/",
 		url: "https://samsun-ulasim-staging.ytalharabaci.workers.dev",
+		domains: [],
 		limitNamespaces: { api: "2101", mcp: "2102" },
 	},
 };

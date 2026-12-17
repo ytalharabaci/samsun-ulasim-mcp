@@ -40,6 +40,11 @@ const checks = [
 		const csp = (await get("/")).headers.get("content-security-policy") ?? "";
 		if (!csp.includes("frame-ancestors 'none'")) throw new Error("CSP eksik");
 	}],
+	["indeksleme: robots.txt var", async () => {
+		const res = await get("/robots.txt");
+		expectStatus(res, 200);
+		if (!(await res.text()).includes("User-agent")) throw new Error("robots.txt içeriği beklenmedik");
+	}],
 	...["/admin", "/api/admin/lines"].map((path) => [`panel: ${path} Access'e yönleniyor`, async () => expectStatus(await get(path), 302)]),
 	["MCP: R4 sıradaki seferler", async () => {
 		const text = await mcp("get_next_departures", { line: "R4" });
@@ -51,7 +56,23 @@ const checks = [
 	}],
 ];
 
+/**
+ * Özel alan adı ilk bağlandığında DNS ve sertifika birkaç dakika sürebilir: adres cevap verene kadar bekle (en fazla ~5 dk).
+ * Sonraki yayınlarda ilk denemede geçer.
+ */
+async function waitUntilUp(tries = 30) {
+	for (let i = 1; i <= tries; i++) {
+		try {
+			if ((await get("/api/health")).ok) return;
+		} catch {
+			// DNS ya da TLS henüz hazır değil
+		}
+		if (i < tries) await new Promise((resolve) => setTimeout(resolve, 10_000));
+	}
+}
+
 console.log(`Smoke: ${base}`);
+await waitUntilUp();
 let failed = 0;
 for (const [name, run] of checks) {
 	try {

@@ -13,6 +13,10 @@ export default defineConfig(({ mode }) => {
 			entrypoint,
 			compatibilityDate: "2026-12-08",
 			observability: { enabled: true },
+			// Production: samsunulasim.com (Workers Custom Domain; DNS kaydı ve sertifika deploy'da oluşur).
+			// domains verilince workers.dev varsayılanda kapanır; açık tutuyoruz.
+			domains: target.domains,
+			workersDev: true,
 			assets: {
 				notFoundHandling: "single-page-application",
 				// API, MCP, PDF ve görsel istekleri statik dosyalara düşmeden Worker'a gider.

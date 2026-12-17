@@ -15,6 +15,7 @@ import Faq from "./pages/Faq.jsx";
 import Airport from "./pages/Airport.jsx";
 import CableCar from "./pages/CableCar.jsx";
 import Home from "./pages/Home.jsx";
+import { setCanonical } from "./lib.js";
 
 // Yönetim paneli ayrı bir chunk: halka açık bundle panel kodunu taşımaz.
 const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
@@ -42,6 +43,7 @@ function PublicApp() {
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
+		setCanonical(path);
 	}, [path]);
 
 	return (

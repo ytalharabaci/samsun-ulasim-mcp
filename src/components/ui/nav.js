@@ -13,6 +13,9 @@ export const NAV = [
 	{ href: "/favoriler", label: "Favoriler", match: (p) => p === "/favoriler", tab: true },
 ];
 
+/** İletişim adresi (samsunulasim.com alan adında). */
+export const CONTACT_EMAIL = "bilgi@samsunulasim.com";
+
 export const FOOTER_GROUPS = [
 	{
 		title: "Ulaşım",

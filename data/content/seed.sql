@@ -13,7 +13,7 @@ INSERT INTO announcements (id, title, summary, body, image_key, line_code, publi
  'Samsun Ulaşım’ın sefer ve ücret bilgilerini artık yapay zekâ asistanınıza doğrudan sorabilirsiniz.',
  'Samsun Ulaşım yalnızca bir web uygulaması değil, aynı zamanda bir MCP (Model Context Protocol) sunucusu. MCP, yapay zekâ asistanlarının dış kaynaklara standart bir yolla bağlanmasını sağlar.
 
-Sunucu adresi: https://samsun-ulasim.ytalharabaci.workers.dev/mcp
+Sunucu adresi: https://samsunulasim.com/mcp
 
 Asistanınızı bu adrese bağladığınızda şu soruları bu sitedeki verilerle cevaplar:
 • Hat ve durak arama: “Üniversite’ye hangi hatlar gidiyor?”
@@ -31,7 +31,7 @@ Bağlanmak için hesap ya da anahtar gerekmez. Claude, ChatGPT ve Gemini için a
 
 1. claude.ai’de Ayarlar › Bağlayıcılar (Settings › Connectors) sayfasını açın.
 2. Ekle › Özel bağlayıcı ekle (Add custom connector) seçin.
-3. Sunucu adresi olarak https://samsun-ulasim.ytalharabaci.workers.dev/mcp yazın, ad olarak “Samsun Ulaşım” girin ve devam edin.
+3. Sunucu adresi olarak https://samsunulasim.com/mcp yazın, ad olarak “Samsun Ulaşım” girin ve devam edin.
 4. Oturum açma seçeneğini değiştirmeyin: sunucu kimlik doğrulama istemez. Ekle’ye basın.
 5. Yeni bir sohbette sorun: “R4 sıradaki sefer ne zaman?”
 
@@ -44,7 +44,7 @@ Bağlanmak için hesap ya da anahtar gerekmez. Claude, ChatGPT ve Gemini için a
 
 1. chatgpt.com/plugins sayfasını açın.
 2. Artı düğmesine basıp “Add custom MCP server” seçin.
-3. Ad olarak “Samsun Ulaşım” girin. Bağlantı (Connection) bölümüne sunucu adresini yazın: https://samsun-ulasim.ytalharabaci.workers.dev/mcp
+3. Ad olarak “Samsun Ulaşım” girin. Bağlantı (Connection) bölümüne sunucu adresini yazın: https://samsunulasim.com/mcp
 4. Kimlik doğrulamada “No authentication” seçin.
 5. Uyarıyı okuyup onaylayın, ardından “Create as a plugin” ile oluşturun ve eklentiyi yükleyin.
 6. Sohbette @ yazıp Samsun Ulaşım’ı seçin ve sorun: “R4 sıradaki sefer ne zaman?”
@@ -56,7 +56,7 @@ Bu özellik planınıza ve çalışma alanınızın ayarlarına göre açık ya 
  'Gemini CLI kullanıyorsanız Samsun Ulaşım’ı tek komutla ekleyebilirsiniz.',
  'Gemini’yi terminalde kullanan Gemini CLI, uzak MCP sunucularını destekler. Sunucuyu eklemek için:
 
-gemini mcp add --transport http samsun-ulasim https://samsun-ulasim.ytalharabaci.workers.dev/mcp
+gemini mcp add --transport http samsun-ulasim https://samsunulasim.com/mcp
 
 Komut sunucuyu ayarlar dosyanıza (settings.json) ekler. Ardından Gemini CLI’ı açıp sorun: “R4 sıradaki sefer ne zaman?” Sunucunun araçlarını /mcp komutuyla görebilirsiniz.
 
