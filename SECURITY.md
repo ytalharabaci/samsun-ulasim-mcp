@@ -10,7 +10,7 @@ lütfen herkese açık issue açmayın: GitHub'ın **Security › Report a vulne
 | Sızan secret (Gitleaks, tüm geçmiş) + GitHub push protection | `security.yml`, depo ayarı |
 | Bağımlılık açıkları ve lisanslar (dependency-review, `pnpm audit`, Dependabot) | `security.yml`, `dependabot.yml` |
 | Statik analiz (CodeQL, security-extended) | `codeql.yml` |
-| SBOM (CycloneDX) ve main'de imzalı attestation | `security.yml` |
+| SBOM (CycloneDX) ve production'da imzalı attestation | `security.yml` |
 | Dinamik tarama (OWASP ZAP baseline, staging'e) | `deploy-staging.yml` |
 | Güvenlik başlıkları (CSP, HSTS, nosniff…) | `public/_headers`, `worker/security.js` |
 

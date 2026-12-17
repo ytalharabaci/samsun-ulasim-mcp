@@ -223,15 +223,15 @@ Yerelde Access secret'ları yokken panel yalnızca localhost'tan açılır (`dev
 |---|---|---|
 | Development | yerel (`pnpm dev`, yerel D1/R2) | her zaman |
 | Staging | `samsun-ulasim-staging` | `staging` dalına merge |
-| Production | `samsun-ulasim` | `staging` → `main` PR'ı merge edilip "production" ortamında onaylanınca |
+| Production | `samsun-ulasim` | `staging` → `production` PR'ı merge edilip "production" ortamında onaylanınca |
 
 ```text
-özellik dalı ──PR──> staging ──(test, migrasyon, deploy, smoke, ZAP)──PR──> main ──(onay)──> production
+özellik dalı ──PR──> staging ──(test, migrasyon, deploy, smoke, ZAP)──PR──> production ──(onay)──> canlı
 ```
 
-- **Doğrudan push kapalı.** `staging` (varsayılan dal) ve `main` ruleset'le korunur: PR zorunlu, 8 kontrol geçmeli, force push ve silme yok, bypass yok. Yalnızca merge commit (squash dalların geçmişini ayırır); "head dalını otomatik sil" kapalı.
-- `main`'e yalnızca `staging`'den PR: `ci.yml`'deki "PR kaynağı" işi denetler. `main` için "dal güncel olmalı" kapalı, çünkü her yayın `main`'e staging'de olmayan bir merge commit'i ekler.
-- Workflow'lar (`.github/workflows/`): `ci.yml` (PR kaynağı, test + build, `cf deploy --dry-run`), `security.yml` (Gitleaks, dependency-review, `pnpm audit`, CycloneDX SBOM; main'de imzalı attestation), `codeql.yml`, `deploy-staging.yml` (+ OWASP ZAP baseline, kurallar `.zap/rules.tsv`), `deploy-production.yml`. Dependabot PR'ları staging'e açılır.
+- **Doğrudan push kapalı.** `staging` (varsayılan dal) ve `production` ruleset'le korunur: PR zorunlu, 8 kontrol geçmeli, force push ve silme yok, bypass yok. Yalnızca merge commit (squash dalların geçmişini ayırır); "head dalını otomatik sil" kapalı.
+- `production`'a yalnızca `staging`'den PR: `ci.yml`'deki "PR kaynağı" işi denetler. `production` için "dal güncel olmalı" kapalı, çünkü her yayın `production`'a staging'de olmayan bir merge commit'i ekler.
+- Workflow'lar (`.github/workflows/`): `ci.yml` (PR kaynağı, test + build, `cf deploy --dry-run`), `security.yml` (Gitleaks, dependency-review, `pnpm audit`, CycloneDX SBOM; production'da imzalı attestation), `codeql.yml`, `deploy-staging.yml` (+ OWASP ZAP baseline, kurallar `.zap/rules.tsv`), `deploy-production.yml`. Dependabot PR'ları staging'e açılır.
 - Action'lar commit SHA'sıyla sabit; varsayılan izin `contents: read`. Cloudflare token'ı yalnızca `staging` ve `production` ortamlarının secret'larında (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`); PR işleri görmez.
 - Zorunlu kontrol adları ruleset'te geçer: bir işin `name`'ini değiştirirsen ruleset'i de güncelle (`gh api repos/{owner}/{repo}/rulesets`).
 - Güvenlik başlıkları iki yerde: statik dosyalar `public/_headers`, Worker yanıtları `worker/security.js`. Test ikisinin aynı kaldığını denetler. Yeni bir dış kaynak (CDN, tile sunucusu) eklersen CSP'ye de ekle.
