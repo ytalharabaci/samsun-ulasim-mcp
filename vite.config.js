@@ -2,7 +2,13 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
+import { readFileSync } from "node:fs";
 import { VitePWA } from "vite-plugin-pwa";
+import { TARGETS } from "./resources.js";
+import { PUBLIC_PATHS, robotsTxt, sitemapXml } from "./scripts/seo.js";
+
+// Arama motorlarına tanıtılan tek adres: production alan adı (canonical, sitemap).
+const SITE_URL = TARGETS.production.url;
 
 // Workbox eşleştirici fonksiyonları toString ile sw.js'e kopyalanır:
 // dışarıdaki bir yardımcıya başvuramazlar, her biri kendi içinde tam olmalı.
@@ -56,8 +62,28 @@ function webAnalytics(token) {
 	};
 }
 
+/**
+ * robots.txt + sitemap.xml, build moduna göre: production alan adını ve tüm hat sayfalarını tanıtır,
+ * staging hiç taranmaz. Hat listesi bundle'dan (ID'ler import'ta korunur).
+ */
+function seoFiles(mode) {
+	return {
+		name: "seo-files",
+		applyToEnvironment: (env) => env.name === "client",
+		generateBundle() {
+			const indexable = mode === "production";
+			this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt({ indexable, site: SITE_URL }) });
+			if (!indexable) return;
+			const { lines } = JSON.parse(readFileSync(new URL("./data/parsed/bundle.json", import.meta.url), "utf8"));
+			this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(SITE_URL, [...PUBLIC_PATHS, ...lines.map((l) => `/hat/${l.id}`)]) });
+		},
+	};
+}
+
 export default defineConfig(({ mode }) => ({
+	define: { "import.meta.env.VITE_SITE_URL": JSON.stringify(SITE_URL) },
 	plugins: [
+		seoFiles(mode),
 		webAnalytics(loadEnv(mode, process.cwd(), "VITE_").VITE_CF_BEACON_TOKEN),
 		react(),
 		tailwindcss(),
@@ -86,7 +112,7 @@ export default defineConfig(({ mode }) => ({
 				// Yönetim paneli çevrimdışı çalışmaz ve vatandaşın cihazına inmez.
 				globIgnores: ["**/AdminApp-*", "**/StopMap-*"],
 				navigateFallback: "/index.html",
-				navigateFallbackDenylist: [/^\/admin/, /^\/api\//, /^\/mcp/, /^\/pdf\//, /^\/img\//, /^\/cdn-cgi\//],
+				navigateFallbackDenylist: [/^\/admin/, /^\/api\//, /^\/mcp/, /^\/pdf\//, /^\/img\//, /^\/cdn-cgi\//, /^\/\.well-known\//, /^\/(robots\.txt|sitemap\.xml)$/],
 				runtimeCaching: [
 					{
 						urlPattern: publicFresh,

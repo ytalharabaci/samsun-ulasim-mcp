@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 import { api } from "../api.js";
 import { InstallCard } from "../components/InstallCard.jsx";
+import { CONTACT_EMAIL } from "../components/ui/nav.js";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
 import { Photo } from "../components/ui/Photo.jsx";
 import { longDate, useAsync } from "../lib.js";
@@ -104,6 +105,16 @@ export default function About() {
 							duyurularda
 						</Link>
 						.
+					</p>
+				</Section>
+
+				<Section title="İletişim">
+					<p>
+						Öneri ve hata bildirimleri için{" "}
+						<a href={`mailto:${CONTACT_EMAIL}`} className="link">
+							{CONTACT_EMAIL}
+						</a>{" "}
+						adresine yazabilirsiniz. Sefer ve ücretlerle ilgili resmi başvurular için ilgili kurumun kendi kanallarını kullanın.
 					</p>
 				</Section>
 

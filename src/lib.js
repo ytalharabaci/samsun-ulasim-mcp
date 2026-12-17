@@ -101,6 +101,20 @@ export function useNextAll(enabled = true) {
 	return useMemo(() => (timetable.data ? nextForAll(timetable.data.lines, clock) : null), [timetable.data, clock]);
 }
 
+/**
+ * Arama motorları için sayfanın asıl adresi: hangi alan adından açılırsa açılsın production alan adı (sorgu dizesi hariç).
+ * workers.dev ve www aynı içeriği sunar; Google bunları tek adres sayar.
+ */
+export function setCanonical(path) {
+	const href = `${import.meta.env.VITE_SITE_URL}${path}`;
+	for (const [selector, attr] of [
+		['link[rel="canonical"]', "href"],
+		['meta[property="og:url"]', "content"],
+	]) {
+		document.querySelector(selector)?.setAttribute(attr, href);
+	}
+}
+
 /** Seçilen gün URL'de (?gun=) tutulur, bağlantı paylaşılabilir; null = bugün. */
 export function useDayParam() {
 	const [day, setDay] = useState(() => {

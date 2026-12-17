@@ -1,7 +1,8 @@
 # Güvenlik
 
 Bu depo bir demo projedir; kullanıcı hesabı ya da kişisel veri tutmaz. Yine de bir güvenlik açığı bulursanız
-lütfen herkese açık issue açmayın: GitHub'ın **Security › Report a vulnerability** (özel bildirim) özelliğini kullanın.
+lütfen herkese açık issue açmayın: GitHub'ın **Security › Report a vulnerability** (özel bildirim) özelliğini kullanın
+ya da bilgi@samsunulasim.com adresine yazın. Sitedeki iletişim bilgisi: https://samsunulasim.com/.well-known/security.txt
 
 ## Pipeline'daki kontroller
 
