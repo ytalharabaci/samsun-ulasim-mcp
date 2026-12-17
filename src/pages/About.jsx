@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 import { api } from "../api.js";
 import { PageHeader } from "../components/ui/PageHeader.jsx";
+import { Photo } from "../components/ui/Photo.jsx";
 import { longDate, useAsync } from "../lib.js";
 
 const EXAMPLES = [
@@ -43,6 +44,19 @@ export default function About() {
 						Resmi uygulama değildir. Kamuya açık sefer ve ücret bilgilerinden derlenmiştir.
 					</p>
 				</Section>
+
+				<Photo
+					src="/images/tramvay-samsunspor.webp"
+					alt="Samsunspor istasyonuna yanaşan tramvay ve peronda bekleyen yolcular"
+					width={800}
+					height={450}
+					credit={{
+					author: "Krnzysf",
+					license: "CC BY-SA 4.0",
+					source: "https://commons.wikimedia.org/wiki/File:Samsunspor-Tram.jpg",
+					licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/deed.tr",
+				}}
+				/>
 
 				<Section title="Veri nereden geliyor?">
 					<p>

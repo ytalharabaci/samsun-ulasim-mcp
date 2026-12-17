@@ -75,7 +75,7 @@ export default defineConfig(({ mode }) => ({
 				],
 			},
 			workbox: {
-				globPatterns: ["**/*.{js,css,html,woff2,png,svg,ico}"],
+				globPatterns: ["**/*.{js,css,html,woff2,png,svg,ico,webp}"],
 				// Yönetim paneli çevrimdışı çalışmaz ve vatandaşın cihazına inmez.
 				globIgnores: ["**/AdminApp-*", "**/StopMap-*"],
 				navigateFallback: "/index.html",
