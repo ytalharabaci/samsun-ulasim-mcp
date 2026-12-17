@@ -1,6 +1,6 @@
 # samsun-ulasim-mcp
 
-Samsun toplu taşıma verisini (otobüs, tramvay, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır. Veri D1'de durur ve Access ile korunan bir yönetim panelinden düzenlenir.
+Samsun toplu taşıma verisini (otobüs, tramvay, teleferik, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır. Veri D1'de durur ve Access ile korunan bir yönetim panelinden düzenlenir.
 
 Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel: `/admin`) · Staging: https://samsun-ulasim-staging.ytalharabaci.workers.dev
 
@@ -8,7 +8,7 @@ Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel
 
 - Bir **iş görüşmesinde gösterilecek demo**. Ticari değil, canlı bir ürün değil.
 - Her karar şu soruya göre verilir: **görüşmede güvenilir çalışıyor, iyi görünüyor ve kodu gösterilebilir mi?**
-- Kapsam bilerek dar tutulur: otobüs, tramvay, ücret/aktarma hesaplama; bunların yanında duyurular, sefer bilgilendirme belgeleri (PDF), sık sorulan sorular ve hakkında sayfası. Teleferik, deniz araçları ve otoparklar kapsam dışıdır. Kaynak sitedeki kurumsal sayfalar (tarihçe, iletişim) kimliğe bürünmek olacağı için, kart başvurusu/bakiye yükleme ise sahte işlem ve kişisel veri gerektirdiği için bilerek yok.
+- Kapsam bilerek dar tutulur: otobüs, tramvay, teleferik (Batıpark – Amisos Tepesi), ücret/aktarma hesaplama; bunların yanında duyurular, sefer bilgilendirme belgeleri (PDF), sık sorulan sorular ve hakkında sayfası. Deniz araçları (gezinti tekneleri) ve otoparklar kapsam dışıdır. Kaynak sitedeki kurumsal sayfalar (tarihçe, iletişim) kimliğe bürünmek olacağı için, kart başvurusu/bakiye yükleme ise sahte işlem ve kişisel veri gerektirdiği için bilerek yok.
 - Demonun yıldızı MCP'dir: Claude'a "Atakent'ten Üniversite'ye nasıl giderim, kaça mal olur?" diye sorulur, cevap bu sunucudan gelir. PWA aynı verinin vatandaş arayüzüdür.
 - Kaynak sitenin yalnızca **yapısı** referans alındı (başlık bandı + konum yolu, net menü, düzenli footer). Kimlik bizim: adı **Samsun Ulaşım**, "Yeşil ulaşım" paleti (ulaşım yeşili #11845B + sarı vurgu #F2B705, yalnızca açık tema), güzergâh şeridi logosu (`src/styles/tokens.css`, `src/components/ui/Logo.jsx`).
 
@@ -86,7 +86,7 @@ samsun-ulasim-mcp/
 ├── cloudflare.config.ts          # Worker, D1/R2/AE bağlantıları, assets; moda göre (production/staging)
 ├── resources.js                  # iki ortamın Cloudflare kaynak kimlikleri
 ├── vite.config.js                # React + Cloudflare + PWA + opsiyonel Web Analytics
-├── migrations/                   # 0001_init (hat verisi), 0002_content (duyurular, SSS)
+├── migrations/                   # 0001_init (hat verisi), 0002_content (duyurular, SSS), 0003_cable_car (teleferik ücreti + saatleri)
 ├── data/content/                 # başlangıç içeriği: seed.sql (projeyi tanıtan duyurular, SSS) + kapak görselleri
 ├── data/parsed/bundle.json       # parse çıktısı (git'te), import birimi
 ├── samulas/                      # ham snapshot (git'e girmez; R2'de arşivi var)
@@ -106,11 +106,11 @@ samsun-ulasim-mcp/
 │   ├── importer.js  backup.js    # bundle ↔ D1 ↔ R2
 │   ├── access.js  analytics.js
 │   ├── files.js  security.js     # R2 anahtar öneki (fileKey), güvenlik başlıkları
-│   └── routes/ api.js  mcp.js  mcp-shared.js  mcp-announcements.js  admin.js  admin-stops.js  admin-content.js  admin-shared.js
+│   └── routes/ api.js  mcp.js  mcp-shared.js  mcp-announcements.js  admin.js  admin-stops.js  admin-tariffs.js  admin-content.js  admin-shared.js
 ├── src/                          # React
-│   ├── App.jsx  api.js  lib.js (hook'lar)  lines.js  tram.js  home.js (saf, testli)
+│   ├── App.jsx  api.js  lib.js (hook'lar)  lines.js  tram.js  cablecar.js  home.js (saf, testli)
 │   ├── styles/tokens.css         # renk/tip/radius/gölge token'ları, yalnızca açık tema, @theme inline
-│   ├── pages/ Home  Browse (liste+detay)  LineList  LineDetail  TramDetail  Favorites  FareCalc
+│   ├── pages/ Home  Browse (liste+detay)  LineList  LineDetail  TramDetail  CableCar  Favorites  FareCalc
 │   │          Announcements  AnnouncementDetail  Documents  Faq  About
 │   ├── components/ui/            # Header Footer TabBar PageHeader LineBadge LineRow Card Tabs EmptyState Skeleton Logo icons
 │   ├── components/line/          # NextDeparture TimeGrid RouteStrip LineNotices
@@ -119,7 +119,7 @@ samsun-ulasim-mcp/
 │   └── admin/                    # lazy chunk; halka açık bundle'a ve SW önbelleğine girmez
 │       ├── AdminApp.jsx  api.js  util.js  ui.jsx
 │       ├── pages/ Overview  Lines  LineEdit  Stops  Tariffs  TramStations  Announcements  Faq  Analytics
-│       └── parts/ LineForm  StopsEditor  StopSearch  StopForm  StopMap  AnnouncementForm  DeparturesEditor  TariffTable  RulesForm  DailyChart  daily.js
+│       └── parts/ LineForm  CableCarForm  StopsEditor  StopSearch  StopForm  StopMap  AnnouncementForm  DeparturesEditor  TariffTable  RulesForm  DailyChart  daily.js
 ├── public/                       # ikonlar (pnpm icons), robots.txt
 └── test/                         # Vitest; e2e/offline-smoke.js (playwright-cli)
 ```
@@ -136,7 +136,7 @@ Bu bir demo. İlkeler kodu okunur kılmak için var, soyutlama yığmak için de
 
 ## D1 şeması
 
-`lines` (id PK = sitenin sayısal ID'si; code benzersiz değil, iki yön ayrı satır), `stops` (5 haneli kod), `line_stops` (sıralı), `line_shapes` (GeoJSON'dan [lat,lng], 5 hane), `departures` (line_id, day_type, time, has_footnote), `tariffs` (mode, tier, label, full, reduced), `transfer_rules` (key/value), `tram_headways`, `tram_stations` (panelden girilir), `settings` (`data_version`, `last_import`, `data_date` = bundle'ın `generatedAt`'i; footer'daki "Veri tarihi").
+`lines` (id PK = sitenin sayısal ID'si; code benzersiz değil, iki yön ayrı satır), `stops` (5 haneli kod), `line_stops` (sıralı), `line_shapes` (GeoJSON'dan [lat,lng], 5 hane), `departures` (line_id, day_type, time, has_footnote), `tariffs` (mode, tier, label, full, reduced), `transfer_rules` (key/value), `tram_headways`, `tram_stations` (panelden girilir), `settings` (`data_version`, `last_import`, `data_date` = bundle'ın `generatedAt`'i; footer'daki "Veri tarihi"; `cable_car_open`/`cable_car_close` teleferik çalışma saatleri, katalogda `cableCar`).
 
 Panel içeriği (`0002_content.sql`): `announcements` (title, summary, body düz metin, `image_key` R2'de, `line_code` koda bağlı (yeniden import'ta bağ kopmasın diye FK değil), `published`, `published_at` ISO/UTC; gelecek tarih = zamanlanmış), `faq` (seq, question, answer). Bu tablolar katalog önbelleğine girmez, yazmaları `data_version`'ı artırmaz; bundle import'u onlara dokunmaz, yedek/geri yükleme kapsar. SSS cevaplarına ücret tutarı yazılmaz.
 
@@ -149,6 +149,7 @@ D1 sınırları: ifade başına 100 bağlı parametre ve 100 KB SQL; `batch()` t
 - **Aktarma kuralı:** kaynak sitedeki iki metin çelişiyordu, birleştirildi. İlk binişten sonraki 60 dk içinde ilk aktarma ücretsiz, daha pahalı hatta geçilirse fark alınır. Diğer aktarmalar 9,00 TL. Parametreler panelden değişir.
 - **Tramvay:** sitede istasyon listesi ve sefer saati yok, yalnızca saat aralığına göre sefer sıklığı var. "Sıradaki" sıklıktan hesaplanır. Ücret kademeyle (1-24, 1-42, kampüs) seçilir. İstasyonlar (43, Yurtlar → Stadyum, bölgeleriyle) `data/content/tram-stations.sql`'den `node scripts/run-sql.js` ile yüklendi; koordinatlar boş, düzeltmeler panelden. Sıra numarası ücret kademesi değildir.
 - **Sefer saati olmayan gün** boş liste olarak tutulur. Arayüz: "Bu gün için sefer bilgisi yayımlanmamış."
+- **Teleferik** (Batıpark – Amisos Tepesi, 323 m): sefer listesi ve sıklık yok, yalnızca çalışma saatleri (10:30–22:00) var; açık/kapalı İstanbul saatine göre hesaplanır (`cableCarStatusAt`). Ücret `tariffs`'te `mode = teleferik`: `tek-yon` (tam 50, eğitim 30) ve `ucretsiz-kart` (30). Aktarma kuralına ve ücret hesaplayıcıya girmez. Saatler bundle'da `cableCar`, panelde Tarife sayfasından değişir.
 - Bilinen veri hatası: 32582 kodlu durak iki farklı adla geçiyor. Panelden düzeltilebilir.
 
 ## MCP araçları
@@ -157,9 +158,9 @@ D1 sınırları: ifade başına 100 bağlı parametre ve 100 KB SQL; `batch()` t
 |---|---|
 | `search_lines` | Hat kodu, adı, durak veya önemli lokasyona göre arar. |
 | `get_line` | Hat detayı: güzergâh başı/sonu, duraklar, önemli lokasyonlar, ücret. |
-| `get_next_departures` | İstanbul saatine göre sıradaki seferler (`line: "tramvay"` sıklık verir). Opsiyonel `at`, `day`. |
+| `get_next_departures` | İstanbul saatine göre sıradaki seferler (`line: "tramvay"` sıklık, `line: "teleferik"` açık/kapalı verir). Opsiyonel `at`, `day`. |
 | `calculate_fare` | Yolculuk planı için toplam ücret, adım adım ve hangi kuralın uygulandığıyla. |
-| `get_fare_tariff` | Genel tarife ve aktarma kuralı. |
+| `get_fare_tariff` | Genel tarife (otobüs, tramvay, teleferik) ve aktarma kuralı. |
 | `get_announcements` | Yayındaki duyurular, opsiyonel `line` filtresiyle; her biri tam URL'siyle. |
 
 Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını anlatır. Hatalar: girdi hatası/bulunamadı → anlamlı mesaj, diğerleri → genel mesaj.
@@ -168,17 +169,17 @@ Açıklamalar Türkçedir ve modelin hangi aracı ne zaman çağıracağını an
 
 - `GET /api/lines?q=` · `GET /api/lines/:id` · `GET /api/lines/:id/departures?day=&at=&limit=`
 - `GET /api/next`: tüm hatların sıradaki seferi (bugün, yoksa yarının ilki), tek D1 batch'i, `no-store`. Liste ekranı için.
-- `GET /api/tram/departures` · `GET /api/tram` (gün bazlı sıklık, istasyonlar, kademe ücretleri) · `GET /api/stops?q=` · `GET /api/fares` · `POST /api/fare/calculate`
+- `GET /api/tram/departures` · `GET /api/tram` (gün bazlı sıklık, istasyonlar, kademe ücretleri) · `GET /api/cable-car` (teleferik durumu + ücret, `no-store`) · `GET /api/stops?q=` · `GET /api/fares` · `POST /api/fare/calculate`
 - `GET /api/announcements?line=&limit=` · `GET /api/announcements/:id` · `GET /api/faq` (`no-cache`: panel değişikliği hemen görünür)
 - `GET /api/health`: `dataVersion`, `dataDate`
 - `GET /pdf/:file` (R2'den, uzun süreli önbellek) · `GET /img/images/announcements/:file` (kapak görseli, immutable; anahtar her yüklemede yenilenir)
-- `/api/admin/*` (Access): hat, durak sırası, sefer, tarife, aktarma kuralı, tramvay istasyonları, import, yedek/geri yükleme, analitik.
+- `/api/admin/*` (Access): hat, durak sırası, sefer, tarife, aktarma kuralı, teleferik saatleri (`PUT /cable-car`), tramvay istasyonları, import, yedek/geri yükleme, analitik.
 - `/api/admin/stops` (Access): `GET ?q=&page=` (50'şer, hat sayısıyla), `GET /:code` (kullanan hatlarla), `POST` (5 haneli benzersiz kod, 409), `PUT /:code`, `DELETE /:code` (hatta ya da başlangıç/bitiş durağı olarak kullanılıyorsa 409 + hatlar).
 - `/api/admin/content` (Access): duyurular `GET/POST /announcements`, `GET/PUT/DELETE /announcements/:id`, `PUT/DELETE /announcements/:id/image` (multipart, JPEG/PNG/WebP, ≤ 1 MB; silmede R2 görseli de gider); SSS `GET /faq`, `PUT /faq` (tüm liste sırasıyla, tek batch).
 
 ## PWA ve çevrimdışı
 
-- Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları (`/…/departures`, `/api/next`), duyurular ve SSS NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate, `/img/` CacheFirst.
+- Uygulama kabuğu ve fontlar önceden önbellekte. Sefer yanıtları (`/…/departures`, `/api/next`, `/api/cable-car`), duyurular ve SSS NetworkFirst (3 sn), diğer halka açık API StaleWhileRevalidate, `/img/` CacheFirst.
 - `/admin`, `/api/admin`, `/mcp`, `/pdf`, `/img` navigasyonu service worker dışında. Panel chunk'ları (`AdminApp-*`, `StopMap-*`) önbelleğe alınmaz; panele yeni lazy chunk eklenirse `globIgnores`'a da ekle.
 - Workbox `urlPattern` fonksiyonları `toString` ile sw.js'e kopyalanır: dışarıdaki yardımcılara başvuramaz, kendi içinde tam olmalı.
 - Bilinen sınır: çevrimdışıyken "sıradaki sefer" önbelleğe son yazılan andaki saate göredir. Arayüz referans saati ("saat X itibarıyla") gösterdiği için yanıltıcı değildir.
@@ -189,7 +190,7 @@ Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `da
 
 **Tasarım sistemi:** renkler yalnızca `tokens.css`'teki değişkenlerden gelir (Tailwind'in varsayılan paleti kapalı: `--color-*: initial`). Tek tema: açık (`color-scheme: light`); koyu tema bilerek yok. Sarı vurgu (`accent`) yalnızca dolgu, üstündeki yazı `--on-accent` (koyu); metin rengi olarak yeşil `link`/`accent-ink` kullanılır. Rozetler: otobüs `bus`, tramvay `tram`, gece `night`, hepsinde beyaz yazı. Ortak sınıflar `@layer components`'ta (`btn`, `field`, `data-table`, `segmented`, `tool-btn`, `form-compact`), `input` ise `@utility` (başka kuralda `@apply` edilebilsin). `components/ui/` hiçbir sayfayı bilmez.
 
-**Düzen:** `/` arama odaklı ana sayfa (büyük arama + ilk 5 eşleşme, sık aranan hatlar, hızlı erişim, tramvayın şu anki sıklığı, favoriler, son 3 duyuru). < 640px sade header + alt sekme çubuğu (Ana sayfa / Hatlar / Ücret / Favoriler); 640–1024 yatay menü (Ana sayfa, Hatlar, Tramvay, Ücret hesapla, Duyurular), liste iki sütun; ≥ 1024 sticky header, içerik en fazla 1200px, `/hatlar`, `/hat/:id` ve `/tramvay` solda liste, sağda detay. Diğer sayfalar: `/duyurular`, `/duyurular/:id`, `/sefer-bilgilendirme`, `/sss`, `/hakkinda` (footer'da Ulaşım/Bilgi sütunları). Gidiş/dönüş aynı kodda tek satır (`groupDirections`), yön detayda sekmeyle seçilir. URL durumu: `?tur=` (filtre), `?q=` (ana sayfadan gelen arama), `?gun=` (gün), yön yolun kendisi.
+**Düzen:** `/` arama odaklı ana sayfa (büyük arama + ilk 5 eşleşme, sık aranan hatlar, hızlı erişim, tramvayın şu anki sıklığı, favoriler, son 3 duyuru). < 640px sade header + alt sekme çubuğu (Ana sayfa / Hatlar / Ücret / Favoriler); 640–1024 yatay menü (Ana sayfa, Hatlar, Tramvay, Ücret hesapla, Duyurular; ≥ 1024'te Teleferik de), liste iki sütun; ≥ 1024 sticky header, içerik en fazla 1200px, `/hatlar`, `/hat/:id` ve `/tramvay` solda liste, sağda detay. Diğer sayfalar: `/teleferik`, `/duyurular`, `/duyurular/:id`, `/sefer-bilgilendirme`, `/sss`, `/hakkinda` (footer'da Ulaşım/Bilgi sütunları). Gidiş/dönüş aynı kodda tek satır (`groupDirections`), yön detayda sekmeyle seçilir. URL durumu: `?tur=` (filtre), `?q=` (ana sayfadan gelen arama), `?gun=` (gün), yön yolun kendisi.
 
 **Dil:** kurumsal, kısa, "siz" dili ("Hat veya durak arayın…", "Kaydedin").
 

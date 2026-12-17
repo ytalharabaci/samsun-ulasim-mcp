@@ -138,6 +138,13 @@ export function parseTariffPage(html) {
 			for (const [label, full, reduced] of rows) {
 				if (tiers[label]) tariffs.push({ mode: "otobus", tier: tiers[label], label, full: toNumber(full), reduced: toNumber(reduced) });
 			}
+		} else if (/^Teleferik/i.test(head)) {
+			// Kaynakta üç kart tipi var; tam ve eğitim tek satırın tam/indirimli değeri olur, ücretsiz kart ayrı satır.
+			const fare = (re) => toNumber(rows.find(([label]) => re.test(label ?? ""))?.[1] ?? "");
+			tariffs.push(
+				{ mode: "teleferik", tier: "tek-yon", label: "Tek yön", full: fare(/^Tam/i), reduced: fare(/^Eğitim/i) },
+				{ mode: "teleferik", tier: "ucretsiz-kart", label: "Ücretsiz kart, tek yön", full: fare(/^Ücretsiz/i), reduced: fare(/^Ücretsiz/i) },
+			);
 		} else if (/^Aktarma/i.test(head)) {
 			const fee = rows.flat().find((c) => /\d+[.,]\d+\s*TL/.test(c));
 			if (fee) transferFee = toNumber(fee);
@@ -155,6 +162,13 @@ export function parseTariffPage(html) {
 			charge_difference: 1,
 		},
 	};
+}
+
+/** teleferik.html → çalışma saatleri. Teleferikte sefer listesi ya da sıklık yok, saat aralığında sürekli çalışır. */
+export function parseCableCarPage(html) {
+	const text = clean(load(html)("body").text());
+	const time = (label) => text.match(new RegExp(`${label} saati:\\s*(\\d{2}:\\d{2})`, "i"))?.[1] ?? null;
+	return { open: time("Başlangıç"), close: time("Bitiş") };
 }
 
 /** tramvay.html → gün tipi / saat aralığı / segment bazında sefer sıklığı */
@@ -217,6 +231,7 @@ export function buildBundle(dir) {
 
 	const { tariffs, transferRules } = parseTariffPage(read("ucret-tarifeleri.html"));
 	const tramHeadways = parseTramPage(read("tramvay.html"));
+	const cableCar = parseCableCarPage(read("teleferik.html"));
 	const listFiles = readdirSync(dir)
 		// Windows'ta "?" dosya adında olamadığı için wget onu U+F03F ile değiştirmiş; ikisini de kabul et
 		.filter((f) => /^otobusler([?].*)?\.html$/.test(f) && !f.includes("${"))
@@ -271,6 +286,7 @@ export function buildBundle(dir) {
 		tariffs,
 		transferRules,
 		tramHeadways,
+		cableCar,
 		report,
 	};
 }

@@ -6,7 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // Workbox eşleştirici fonksiyonları toString ile sw.js'e kopyalanır:
 // dışarıdaki bir yardımcıya başvuramazlar, her biri kendi içinde tam olmalı.
-// Halka açık API (/api/admin hariç). Önce ağ, yoksa son hâl: "şu an"a bağlı sefer yanıtları (/…/departures, /api/next)
+// Halka açık API (/api/admin hariç). Önce ağ, yoksa son hâl: "şu an"a bağlı yanıtlar (/…/departures, /api/next, /api/cable-car)
 // ve panelden değişince hemen görünmesi gereken duyurular ile SSS. Geri kalanı (hatlar, tarife) önce önbellek.
 const publicFresh = ({ url, sameOrigin, request }) =>
 	sameOrigin &&
@@ -15,6 +15,7 @@ const publicFresh = ({ url, sameOrigin, request }) =>
 	!url.pathname.startsWith("/api/admin") &&
 	(url.pathname.endsWith("/departures") ||
 		url.pathname === "/api/next" ||
+		url.pathname === "/api/cable-car" ||
 		url.pathname.startsWith("/api/announcements") ||
 		url.pathname === "/api/faq");
 const publicStatic = ({ url, sameOrigin, request }) =>
@@ -24,6 +25,7 @@ const publicStatic = ({ url, sameOrigin, request }) =>
 	!url.pathname.startsWith("/api/admin") &&
 	!url.pathname.endsWith("/departures") &&
 	url.pathname !== "/api/next" &&
+	url.pathname !== "/api/cable-car" &&
 	!url.pathname.startsWith("/api/announcements") &&
 	url.pathname !== "/api/faq";
 // Duyuru kapak görselleri: anahtar her yüklemede değişir, içerik değişmez.
@@ -61,7 +63,7 @@ export default defineConfig(({ mode }) => ({
 			manifest: {
 				name: "Samsun Ulaşım",
 				short_name: "Samsun Ulaşım",
-				description: "Samsun otobüs ve tramvay sefer saatleri, güzergâhlar ve aktarmalı ücret hesaplama.",
+				description: "Samsun otobüs, tramvay ve teleferik sefer saatleri, güzergâhlar ve aktarmalı ücret hesaplama.",
 				lang: "tr",
 				start_url: "/",
 				display: "standalone",

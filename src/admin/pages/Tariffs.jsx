@@ -1,4 +1,5 @@
 import { adminApi } from "../api.js";
+import CableCarForm from "../parts/CableCarForm.jsx";
 import RulesForm from "../parts/RulesForm.jsx";
 import TariffTable from "../parts/TariffTable.jsx";
 import { Loading } from "../ui.jsx";
@@ -16,6 +17,7 @@ export default function Tariffs() {
 				<>
 					<TariffTable initial={data.data.tariffs} onSaved={data.reload} />
 					<RulesForm initial={data.data.rules} onSaved={data.reload} />
+					<CableCarForm initial={data.data.cableCar} onSaved={data.reload} />
 				</>
 			)}
 		</>

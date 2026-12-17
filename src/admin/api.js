@@ -40,6 +40,7 @@ export const adminApi = {
 	tariffs: () => admin("/tariffs"),
 	saveTariffs: (tariffs) => put("/tariffs", { tariffs }),
 	saveRules: (rules) => put("/transfer-rules", rules),
+	saveCableCar: (hours) => put("/cable-car", hours),
 
 	tramStations: () => admin("/tram-stations"),
 	saveTramStations: (stations) => put("/tram-stations", { stations }),

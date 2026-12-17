@@ -103,6 +103,14 @@ export const TramIcon = (p) => (
 	</Icon>
 );
 
+export const CableCarIcon = (p) => (
+	<Icon {...p}>
+		<path d="M3 4l18 4M12 6v5" />
+		<rect x="6" y="11" width="12" height="9" rx="2" />
+		<path d="M6 15h12" />
+	</Icon>
+);
+
 export const HelpIcon = (p) => (
 	<Icon {...p}>
 		<circle cx="12" cy="12" r="9" />

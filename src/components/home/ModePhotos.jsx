@@ -19,16 +19,25 @@ const MODES = [
 		height: 326,
 		alt: "Raylar üzerinde kırmızı Samsun tramvayı",
 	},
+	{
+		href: "/teleferik",
+		label: "Teleferik",
+		text: "Batıpark'tan Amisos Tepesi'ne, çalışma saatleri ve ücret",
+		src: "/images/teleferik.webp",
+		width: 800,
+		height: 533,
+		alt: "Arkasında deniz görünen, halata asılı kırmızı teleferik kabinleri",
+	},
 ];
 
-/** Ana sayfa: otobüs ve tramvay fotoğraflı iki geçiş kartı. */
+/** Ana sayfa: otobüs, tramvay ve teleferik için fotoğraflı geçiş kartları. */
 export function ModePhotos() {
 	return (
 		<section aria-labelledby="ulasim-baslik">
 			<h2 id="ulasim-baslik" className="mb-3 text-xl font-bold">
-				Otobüs ve tramvay
+				Otobüs, tramvay ve teleferik
 			</h2>
-			<ul className="grid gap-3 sm:grid-cols-2">
+			<ul className="grid gap-3 sm:grid-cols-3">
 				{MODES.map((m) => (
 					<li key={m.href}>
 						<Link

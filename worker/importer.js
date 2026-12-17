@@ -22,6 +22,8 @@ function insertMany(db, table, cols, rows) {
 	return stmts;
 }
 
+const UPSERT_SETTING = "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
+
 /**
  * parse çıktısını (bundle.json) D1'e yükler. Tek bir batch = tek transaction:
  * ya hepsi yazılır ya hiçbiri. Panelden girilen tramvay istasyonlarına dokunulmaz.
@@ -132,6 +134,14 @@ export async function importBundle(db, bundle) {
 			: []),
 		...(Array.isArray(bundle.faq)
 			? [db.prepare("DELETE FROM faq"), ...insertMany(db, "faq", ["seq", "question", "answer"], bundle.faq.map((f) => [f.seq, f.question, f.answer]))]
+			: []),
+
+		// Teleferik çalışma saatleri (eski bundle'larda yok; o zaman mevcut değerler kalır)
+		...(bundle.cableCar?.open && bundle.cableCar?.close
+			? [
+					db.prepare(UPSERT_SETTING).bind("cable_car_open", bundle.cableCar.open),
+					db.prepare(UPSERT_SETTING).bind("cable_car_close", bundle.cableCar.close),
+				]
 			: []),
 
 		bumpVersion(db),

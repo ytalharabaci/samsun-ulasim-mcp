@@ -95,6 +95,20 @@ export function nextDepartures(schedule, clock, limit = 5) {
 }
 
 /**
+ * Teleferik açık mı? Açılış dahil, kapanış hariç. inMinutes: açıksa kapanışa, kapalıysa açılışa kalan dakika.
+ *
+ * @param {{ open: string | null, close: string | null }} hours
+ * @param {{ minutes: number }} clock
+ */
+export function cableCarStatusAt({ open, close }, clock) {
+	if (!open || !close) return { running: false, open: null, close: null, unknown: true };
+	const [from, to] = [toMinutes(open), toMinutes(close)];
+	if (from <= clock.minutes && clock.minutes < to) return { running: true, open, close, inMinutes: to - clock.minutes };
+	const opensToday = clock.minutes < from;
+	return { running: false, open, close, opensToday, inMinutes: opensToday ? from - clock.minutes : 1440 - clock.minutes + from };
+}
+
+/**
  * Tramvay sefer sıklığı. Kaynakta aralıklar çakışabiliyor (09:00-10:00 ve 09:00-17:00);
  * o durumda en dar aralık seçilir.
  *

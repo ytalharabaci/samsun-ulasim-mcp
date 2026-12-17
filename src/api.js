@@ -32,6 +32,7 @@ export const api = {
 	departures: (id, { day, at, limit } = {}) => request(`/api/lines/${id}/departures${qs({ day, at, limit })}`, { cache: false }),
 	tram: () => request("/api/tram/departures", { cache: false }),
 	tramInfo: () => request("/api/tram"),
+	cableCar: () => request("/api/cable-car", { cache: false }),
 	next: () => request("/api/next", { cache: false }),
 	health: () => request("/api/health"),
 	announcements: ({ line, limit } = {}) => request(`/api/announcements${qs({ line, limit })}`),

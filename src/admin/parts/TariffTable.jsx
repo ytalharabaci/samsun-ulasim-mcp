@@ -3,9 +3,9 @@ import { adminApi } from "../api.js";
 import { ActionStatus } from "../ui.jsx";
 import { moneyText, parseMoney, useAction } from "../util.js";
 
-const MODE_LABEL = { otobus: "Otobüs", tramvay: "Tramvay" };
+const MODE_LABEL = { otobus: "Otobüs", tramvay: "Tramvay", teleferik: "Teleferik" };
 
-/** Genel tarife: otobüs türleri ve tramvay kademeleri, tam + indirimli. */
+/** Genel tarife: otobüs türleri, tramvay kademeleri ve teleferik; tam + indirimli. */
 export default function TariffTable({ initial, onSaved }) {
 	const [rows, setRows] = useState(() => initial.map((t) => ({ ...t, full: moneyText(t.full), reduced: moneyText(t.reduced) })));
 	const [problem, setProblem] = useState(null);

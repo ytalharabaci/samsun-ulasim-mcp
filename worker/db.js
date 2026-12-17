@@ -11,6 +11,15 @@ let catalogMemo = null;
 /** @type {Map<string, any>} */
 const lineCache = new Map();
 
+/** Teleferik çalışma saatleri settings tablosunda bu anahtarlarla durur. */
+export const CABLE_CAR_SQL = "SELECT key, value FROM settings WHERE key IN ('cable_car_open', 'cable_car_close')";
+
+/** settings satırları → { open, close } (girilmemişse null) @param {{ key: string, value: string }[]} rows */
+export function cableCarHours(rows) {
+	const get = (key) => rows.find((r) => r.key === key)?.value ?? null;
+	return { open: get("cable_car_open"), close: get("cable_car_close") };
+}
+
 /** @param {D1Database} db */
 export async function getVersion(db) {
 	const now = Date.now();
@@ -37,6 +46,7 @@ export function invalidate() {
  * @property {Record<string, number>} rules
  * @property {any[]} tramHeadways
  * @property {any[]} tramStations
+ * @property {{ open: string | null, close: string | null }} cableCar
  * @property {number} version
  */
 
@@ -45,7 +55,7 @@ export async function getCatalog(db) {
 	const version = await getVersion(db);
 	if (catalogMemo?.version === version) return catalogMemo.data;
 
-	const [lines, stops, lineStops, tariffs, rules, headways, stations] = await db.batch([
+	const [lines, stops, lineStops, tariffs, rules, headways, stations, cableCar] = await db.batch([
 		db.prepare(
 			"SELECT id, code, name, name_norm, mode, category, is_night, fare_full, fare_reduced, start_stop_code, end_stop_code, landmarks, landmarks_norm, pdf_key FROM lines",
 		),
@@ -55,6 +65,7 @@ export async function getCatalog(db) {
 		db.prepare("SELECT key, value FROM transfer_rules"),
 		db.prepare("SELECT day_type, from_time, to_time, direction, segment, minutes FROM tram_headways"),
 		db.prepare("SELECT seq, name, lat, lng, zone FROM tram_stations ORDER BY seq"),
+		db.prepare(CABLE_CAR_SQL),
 	]);
 
 	const lineStopMap = new Map();
@@ -82,6 +93,7 @@ export async function getCatalog(db) {
 			minutes: h.minutes,
 		})),
 		tramStations: stations.results,
+		cableCar: cableCarHours(cableCar.results),
 	};
 	catalogMemo = { version, data };
 	return data;

@@ -32,3 +32,15 @@ export const tool = (env, name, fn) => async (args) => {
 	}
 };
 
+
+/**
+ * Teleferik durumu, model için düz metin. Sefer listesi yok; çalışma saatleri içinde sürekli çalışır.
+ * @param {{ running: boolean, open: string | null, close: string | null, opensToday?: boolean, inMinutes?: number, unknown?: boolean }} s
+ */
+export function cableCarText(s) {
+	if (s.unknown) return "Teleferik çalışma saatleri yayımlanmamış.";
+	const hours = `Çalışma saatleri: ${s.open}–${s.close}. Sefer listesi yok, bu saatler içinde sürekli çalışır.`;
+	if (s.running) return `Teleferik şu an çalışıyor (Batıpark – Amisos Tepesi).\nKapanış: ${s.close} (${s.inMinutes} dk sonra).\n${hours}`;
+	const when = s.opensToday ? `bugün ${s.open} (${s.inMinutes} dk sonra)` : `yarın ${s.open}`;
+	return `Teleferik şu an kapalı (Batıpark – Amisos Tepesi).\nAçılış: ${when}.\n${hours}`;
+}

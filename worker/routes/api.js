@@ -3,13 +3,14 @@ import { routePath } from "hono/route";
 import { track } from "../analytics.js";
 import { fareForPlan, findLines, findStops, InputError, lineDetail, NotFoundError, tariff } from "../services.js";
 import { getAnnouncement, listAnnouncements, listFaq } from "../content-services.js";
-import { departures, nextForAllLines, tramInfo } from "../timetable.js";
+import { cableCarInfo, departures, nextForAllLines, tramInfo } from "../timetable.js";
 
 const api = new Hono();
 
-/** Analitikte hangi hat soruldu: /lines/:id… → id, /tram/… → "tramvay". Middleware'de rota parametresi yok, yoldan okunur. */
+/** Analitikte hangi hat soruldu: /lines/:id… → id, /tram/… → "tramvay", /cable-car → "teleferik". Middleware'de rota parametresi yok, yoldan okunur. */
 function lineRef(path) {
 	if (path.includes("/tram/")) return "tramvay";
+	if (path.endsWith("/cable-car")) return "teleferik";
 	return path.match(/\/lines\/(\d+)/)?.[1] ?? null;
 }
 
@@ -60,6 +61,11 @@ api.get("/next", async (c) => {
 });
 
 api.get("/tram", async (c) => c.json(await tramInfo(c.env.DB)));
+
+api.get("/cable-car", async (c) => {
+	c.header("cache-control", "no-store"); // açık/kapalı "şu an"a bağlı
+	return c.json(await cableCarInfo(c.env.DB));
+});
 
 api.get("/stops", async (c) => c.json({ results: await findStops(c.env.DB, c.req.query("q") ?? "") }));
 

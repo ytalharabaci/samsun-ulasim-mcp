@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseLineCode, parseLinePage, parseStopRef, parseTariffPage, parseTramPage, toNumber } from "../scripts/parse.js";
+import { parseCableCarPage, parseLineCode, parseLinePage, parseStopRef, parseTariffPage, parseTramPage, toNumber } from "../scripts/parse.js";
 
 const SNAP = new URL("../samulas/samulas-snapshot/", import.meta.url);
 const hasSnapshot = existsSync(SNAP);
@@ -65,6 +65,18 @@ describe.skipIf(!hasSnapshot)("snapshot", () => {
 		expect(tariffs).toContainEqual({ mode: "tramvay", tier: "1-42", label: "1-42 istasyon", full: 39, reduced: 23 });
 		expect(tariffs).toContainEqual({ mode: "otobus", tier: "ring", label: "Ring", full: 25, reduced: 18.5 });
 		expect(transferRules.paid_transfer_fee).toBe(9);
+	});
+
+	it("tarife sayfası: teleferik (tam + eğitim tek satır, ücretsiz kart ayrı)", () => {
+		const { tariffs } = parseTariffPage(read("ucret-tarifeleri.html"));
+		expect(tariffs.filter((t) => t.mode === "teleferik")).toEqual([
+			{ mode: "teleferik", tier: "tek-yon", label: "Tek yön", full: 50, reduced: 30 },
+			{ mode: "teleferik", tier: "ucretsiz-kart", label: "Ücretsiz kart, tek yön", full: 30, reduced: 30 },
+		]);
+	});
+
+	it("teleferik sayfası: çalışma saatleri", () => {
+		expect(parseCableCarPage(read("teleferik.html"))).toEqual({ open: "10:30", close: "22:00" });
 	});
 
 	it("tramvay sayfası: sefer sıklıkları", () => {
