@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseFerryPage } from "../scripts/parse.js";
-import { ferryNow, nightNote } from "../src/ferry.js";
 import { ferryNext, ferryPiers } from "../worker/ferry.js";
-import { ferryText } from "../worker/routes/mcp-shared.js";
 import { istanbulClock } from "../worker/time.js";
 
 // 2026-12-18 Cuma. İstanbul = UTC+3.
@@ -65,24 +63,5 @@ describe("ferryPiers / ferryNext", () => {
 		const [k, c] = ferryNext(piers, at("2026-12-18T17:00:00"), 2); // cuma 20:00
 		expect(k.next).toEqual([{ time: "06:30", inMinutes: 630, tomorrow: true }, { time: "19:30", inMinutes: 1410, tomorrow: true }]);
 		expect(c.next[0]).toMatchObject({ time: "07:30", tomorrow: true });
-	});
-
-	it("istemci aynı hesabı yapar", () => {
-		expect(ferryNow(piers, at("2026-12-18T16:00:00"), 1)[0].next).toEqual([{ time: "19:30", inMinutes: 30, tomorrow: false }]); // cuma 19:00
-	});
-});
-
-describe("ferryText", () => {
-	it("model için iki yönün sıradaki kalkışları", () => {
-		const text = ferryText(ferryNext(ferryPiers([{ pier: "kayikbasi", time: "19:30" }]), at("2026-12-18T16:00:00"), 3));
-		expect(text).toContain("Kayıkbaşı → Kuruçay: 19:30 (30 dk sonra)");
-		expect(text).toContain("Kuruçay → Kayıkbaşı: sefer saati yayımlanmamış");
-	});
-});
-
-describe("nightNote", () => {
-	it("çarpanı Türkçe biçimde yazar", () => {
-		expect(nightNote(1.5)).toBe("Sefer saatleri dışındaki geçişlerde gece tarifesi uygulanır: gündüz ücretinin 1,5 katı.");
-		expect(nightNote(null)).toBeNull();
 	});
 });

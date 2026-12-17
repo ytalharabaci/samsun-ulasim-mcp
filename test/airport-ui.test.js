@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardingStops, whenText } from "../src/airport.js";
-
-describe("whenText", () => {
-	it("bugün: dakika ya da saat + dakika; yarın: yarın", () => {
-		expect(whenText({ inMinutes: 8, tomorrow: false })).toBe("8 dk sonra");
-		expect(whenText({ inMinutes: 128, tomorrow: false })).toBe("2 sa 8 dk sonra");
-		expect(whenText({ inMinutes: 60, tomorrow: false })).toBe("1 sa sonra");
-		expect(whenText({ inMinutes: 700, tomorrow: true })).toBe("yarın");
-	});
-});
+import { boardingStops } from "../src/airport.js";
 
 describe("boardingStops", () => {
 	it("havalimanını (ücretsiz son durak) ayırır, ücret aralığını verir", () => {

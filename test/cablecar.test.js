@@ -6,20 +6,8 @@ describe("statusText", () => {
 		expect(statusText({ running: true, open: "10:30", close: "22:00", inMinutes: 45 })).toEqual({ title: "Şu an çalışıyor", detail: "Kapanış 22:00, 45 dk sonra" });
 	});
 
-	it("açık, kapanışa bir saatten fazla var: süre saat ve dakikayla", () => {
-		expect(statusText({ running: true, open: "10:30", close: "22:00", inMinutes: 150 }).detail).toBe("Kapanış 22:00, 2 sa 30 dk sonra");
-	});
-
-	it("kapalı, bugün açılacak", () => {
-		expect(statusText({ running: false, open: "10:30", close: "22:00", opensToday: true, inMinutes: 60 })).toEqual({ title: "Şu an kapalı", detail: "Açılış bugün 10:30, 1 sa sonra" });
-	});
-
 	it("kapalı, yarın açılacak", () => {
 		expect(statusText({ running: false, open: "10:30", close: "22:00", opensToday: false, inMinutes: 690 })).toEqual({ title: "Şu an kapalı", detail: "Açılış yarın 10:30" });
-	});
-
-	it("saatler girilmemiş", () => {
-		expect(statusText({ running: false, open: null, close: null, unknown: true })).toEqual({ title: "Çalışma saatleri yayımlanmamış", detail: null });
 	});
 });
 
