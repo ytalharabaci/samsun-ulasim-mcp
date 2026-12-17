@@ -1,10 +1,10 @@
-# main'e merge (yalnızca staging'den gelen PR): onay → migrasyon (production D1) → deploy → smoke.
+# production'a merge (yalnızca staging'den gelen PR): onay → migrasyon (production D1) → deploy → smoke.
 # "production" ortamı zorunlu onaylayıcı ister; onay verilene kadar iş bekler.
 name: Production'a yayın
 
 on:
   push:
-    branches: [main]
+    branches: [production]
   workflow_dispatch:
 
 permissions:
