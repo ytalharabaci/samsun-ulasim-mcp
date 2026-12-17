@@ -4,7 +4,7 @@ import { z } from "zod";
 import { fareForPlan, findLines, lineDetail, resolveLines, tariff } from "../services.js";
 import { departures } from "../timetable.js";
 import { registerAnnouncementTools } from "./mcp-announcements.js";
-import { READ_ONLY, reply, tl, tool } from "./mcp-shared.js";
+import { cableCarText, READ_ONLY, reply, tl, tool } from "./mcp-shared.js";
 import { getCatalog } from "../db.js";
 
 /**
@@ -83,9 +83,10 @@ function createServer(env, origin) {
 				"Bir hattın İstanbul saatine (Europe/Istanbul) göre sıradaki seferlerini ve kaç dakika kaldığını döner; " +
 				"bugünün seferleri bittiyse ertesi günün seferlerine geçer. Gün tipi (hafta içi / cumartesi / pazar) otomatik belirlenir. " +
 				"Başka bir saat için 'at' (\"HH:MM\"), başka bir gün tipi için 'day' ver. " +
-				"Tramvay için line = \"tramvay\": tramvayda saat listesi yoktur, o andaki sefer sıklığı (kaç dakikada bir) döner.",
+				"Tramvay için line = \"tramvay\": tramvayda saat listesi yoktur, o andaki sefer sıklığı (kaç dakikada bir) döner. " +
+				"Teleferik (Batıpark – Amisos Tepesi) için line = \"teleferik\": sefer listesi yoktur, çalışma saatleri içinde sürekli çalışır; açık mı kapalı mı olduğu döner.",
 			inputSchema: z.object({
-				line: z.string().describe("Hat ID'si, hat kodu (\"R4\") ya da \"tramvay\""),
+				line: z.string().describe("Hat ID'si, hat kodu (\"R4\"), \"tramvay\" ya da \"teleferik\""),
 				at: z.string().optional().describe("Sorgu saati, \"HH:MM\" (İstanbul). Boşsa şu an."),
 				day: z.enum(["hafta_ici", "cumartesi", "pazar"]).optional().describe("Gün tipi. Boşsa bugün."),
 				limit: z.number().int().min(1).max(20).optional().describe("Yön başına sefer sayısı (varsayılan 5)"),
@@ -102,6 +103,8 @@ function createServer(env, origin) {
 				const segs = h.segments.map((s) => `- ${s.segment}: ${s.minutes} dakikada bir`);
 				return reply(`${head}\nTramvay ${h.from}–${h.to} aralığında sefer sıklığı:\n${segs.join("\n")}\n(Tramvay için saat listesi yayımlanmıyor.)`, r);
 			}
+
+			if (r.mode === "teleferik") return reply(`${head}\n${cableCarText(r.status)}`, r);
 
 			const blocks = r.directions.map((d) => {
 				const title = `[${d.id}] ${d.name}${d.from ? ` — kalkış: ${d.from}` : ""}`;
@@ -150,7 +153,9 @@ function createServer(env, origin) {
 		"get_fare_tariff",
 		{
 			title: "Ücret tarifesi",
-			description: "Genel ücret tarifesini (tramvay istasyon kademeleri, otobüs hat tipleri; tam ve indirimli) ve aktarma kuralını döner.",
+			description:
+				"Genel ücret tarifesini (tramvay istasyon kademeleri, otobüs hat tipleri, teleferik; tam ve indirimli) ve aktarma kuralını döner. " +
+				"Teleferik aktarma kuralına girmez: her geçiş ayrı ücretlidir.",
 			inputSchema: z.object({}),
 			annotations: READ_ONLY,
 		},
@@ -163,6 +168,8 @@ function createServer(env, origin) {
 				...t.tramvay.map(row),
 				"Otobüs:",
 				...t.otobus.map(row),
+				"Teleferik (Batıpark – Amisos Tepesi, tek yön):",
+				...t.teleferik.map(row),
 				`Aktarma: ${a.ucretsizPencereDk} dk içindeki ilk ${a.ucretsizAktarmaSayisi} aktarma ücretsiz${a.farkAlinir ? " (pahalı hatta geçişte fark alınır)" : ""}; diğerleri ${tl(a.ucretliAktarmaTL)}.`,
 				t.not,
 			].join("\n");

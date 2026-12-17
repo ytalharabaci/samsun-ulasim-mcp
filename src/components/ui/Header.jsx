@@ -16,11 +16,11 @@ export function Header({ path }) {
 						{NAV.filter((n) => n.header).map((item) => {
 							const current = item.href === active;
 							return (
-								<li key={item.href} className="h-full">
+								<li key={item.href} className={item.wideOnly ? "hidden h-full lg:block" : "h-full"}>
 									<Link
 										href={item.href}
 										aria-current={current ? "page" : undefined}
-										className={`flex h-full items-center border-b-[3px] px-3 pt-[3px] font-semibold no-underline transition-colors lg:px-4 ${
+										className={`flex h-full items-center border-b-[3px] whitespace-nowrap px-3 pt-[3px] font-semibold no-underline transition-colors lg:px-4 ${
 											current ? "border-brand text-ink" : "border-transparent text-ink-2 hover:text-ink"
 										}`}
 									>

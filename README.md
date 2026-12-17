@@ -1,6 +1,6 @@
 # Samsun Ulaşım
 
-Samsun'daki otobüs ve tramvay hatlarının sefer saatlerini, güzergâhlarını ve aktarmalı ücretlerini üç yoldan sunan bir demo proje:
+Samsun'daki otobüs, tramvay ve teleferik hatlarının sefer saatlerini, güzergâhlarını ve aktarmalı ücretlerini üç yoldan sunan bir demo proje:
 
 - **MCP sunucusu:** Claude, ChatGPT ya da Gemini CLI'a bağlanır; "Atakent'ten Üniversite'ye nasıl giderim, kaça mal olur?" sorusunun cevabı bu sunucudan gelir.
 - **REST API:** aynı iş mantığı, JSON olarak.
@@ -37,9 +37,9 @@ ChatGPT'ye bağlı sunucuya doğal dille sorulan iki soru. İlkinde model aktarm
 |---|---|
 | `search_lines` | Hat kodu, adı, durak ya da önemli bir yer adıyla hat arar. |
 | `get_line` | Hat ayrıntısı: güzergâhın başı ve sonu, duraklar, önemli yerler, ücret. |
-| `get_next_departures` | İstanbul saatine göre sıradaki seferler; tramvay için sefer sıklığı. |
+| `get_next_departures` | İstanbul saatine göre sıradaki seferler; tramvay için sefer sıklığı, teleferik için açık/kapalı durumu. |
 | `calculate_fare` | Aktarmalı bir yolculuğun toplam ücreti, adım adım ve uygulanan kuralla. |
-| `get_fare_tariff` | Genel tarife ve aktarma kuralı. |
+| `get_fare_tariff` | Genel tarife (otobüs, tramvay, teleferik) ve aktarma kuralı. |
 | `get_announcements` | Yayındaki duyurular, istenirse bir hatla sınırlı. |
 
 ### Bağlanma

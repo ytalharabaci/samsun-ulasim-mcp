@@ -1,6 +1,6 @@
 // D1 ↔ R2 yedekleme. Yedek, parse çıktısıyla aynı "bundle" formatındadır (+ tramStations, announcements, faq),
 // böylece geri yükleme de importBundle ile tek atomik batch olarak yapılır.
-
+import { CABLE_CAR_SQL, cableCarHours } from "./db.js";
 import { fileKey } from "./files.js";
 
 export const BACKUP_PREFIX = "backups/";
@@ -10,7 +10,7 @@ export const BACKUP_PREFIX = "backups/";
  * @param {D1Database} db
  */
 export async function exportBundle(db) {
-	const [lines, stops, lineStops, shapes, departures, tariffs, rules, headways, stations, announcements, faq] = await db.batch([
+	const [lines, stops, lineStops, shapes, departures, tariffs, rules, headways, stations, cableCar, announcements, faq] = await db.batch([
 		db.prepare("SELECT * FROM lines ORDER BY id"),
 		db.prepare("SELECT code, name, lat, lng FROM stops"),
 		db.prepare("SELECT line_id, stop_code FROM line_stops ORDER BY line_id, seq"),
@@ -20,6 +20,7 @@ export async function exportBundle(db) {
 		db.prepare("SELECT key, value FROM transfer_rules"),
 		db.prepare("SELECT * FROM tram_headways"),
 		db.prepare("SELECT seq, name, lat, lng, zone FROM tram_stations ORDER BY seq"),
+		db.prepare(CABLE_CAR_SQL),
 		db.prepare("SELECT * FROM announcements ORDER BY id"),
 		db.prepare("SELECT seq, question, answer FROM faq ORDER BY seq"),
 	]);
@@ -69,6 +70,7 @@ export async function exportBundle(db) {
 			minutes: h.minutes,
 		})),
 		tramStations: stations.results,
+		cableCar: cableCarHours(cableCar.results),
 		// Panel içeriği: görseller R2'de kalır, burada yalnızca anahtarları var
 		announcements: announcements.results,
 		faq: faq.results,

@@ -1,15 +1,15 @@
 // Sefer saatleri: sıradaki seferler, tüm hatların özet listesi, tramvay sıklığı. Saatler hep İstanbul saati.
 import { getCatalog, getSchedule } from "./db.js";
 import { trNormalize } from "./search.js";
-import { InputError, resolveLines, summary, TRAM_REF } from "./services.js";
-import { istanbulClock, nextDayType, nextDepartures, resolveQueryTime, toMinutes, tramHeadwayAt } from "./time.js";
+import { CABLE_CAR_REF, fareRows, InputError, resolveLines, summary, TRAM_REF } from "./services.js";
+import { cableCarStatusAt, istanbulClock, nextDayType, nextDepartures, resolveQueryTime, toMinutes, tramHeadwayAt } from "./time.js";
 
 const DAY_LABEL = { hafta_ici: "Hafta içi", cumartesi: "Cumartesi", pazar: "Pazar" };
 
 /**
- * Sıradaki seferler (İstanbul saati). Tramvay için sefer sıklığı döner.
+ * Sıradaki seferler (İstanbul saati). Tramvay için sefer sıklığı, teleferik için açık/kapalı durumu döner.
  * @param {D1Database} db
- * @param {string | number} ref hat ID'si, hat kodu ya da "tramvay"
+ * @param {string | number} ref hat ID'si, hat kodu, "tramvay" ya da "teleferik"
  * @param {{ at?: string, day?: any, limit?: number, now?: Date }} [opts]
  */
 export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
@@ -25,6 +25,9 @@ export async function departures(db, ref, { at, day, limit = 5, now } = {}) {
 
 	if (trNormalize(String(ref)) === TRAM_REF) {
 		return { mode: "tramvay", when, headway: tramHeadwayAt(catalog.tramHeadways, clock) };
+	}
+	if (trNormalize(String(ref)) === CABLE_CAR_REF) {
+		return { mode: "teleferik", when, status: cableCarStatusAt(catalog.cableCar, clock) };
 	}
 
 	const lines = resolveLines(catalog, ref);
@@ -67,6 +70,21 @@ export async function tramInfo(db) {
 	return {
 		headways: tramHeadways,
 		stations: tramStations,
-		fares: tariffs.filter((t) => t.mode === "tramvay").map(({ tier, label, full, reduced }) => ({ tier, label, tam: full, indirimli: reduced })),
+		fares: fareRows(tariffs, "tramvay"),
+	};
+}
+
+/**
+ * Teleferik sayfası: çalışma saatleri, şu anki durum (İstanbul saati) ve ücretler.
+ * @param {D1Database} db
+ * @param {{ now?: Date }} [opts]
+ */
+export async function cableCarInfo(db, { now } = {}) {
+	const { cableCar, tariffs } = await getCatalog(db);
+	const clock = istanbulClock(now);
+	return {
+		when: { date: clock.date, time: clock.time, timezone: "Europe/Istanbul" },
+		status: cableCarStatusAt(cableCar, clock),
+		fares: fareRows(tariffs, "teleferik"),
 	};
 }

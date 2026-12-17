@@ -37,7 +37,7 @@ export default function About() {
 			<div className="mx-auto max-w-3xl space-y-10 px-4 py-6 text-ink-2 lg:py-10">
 				<Section title="Bu site nedir?">
 					<p>
-						Samsun Ulaşım, Samsun'daki otobüs ve tramvay hatlarının sefer saatlerini, güzergâhlarını ve ücretlerini tek yerde gösteren bir demo
+						Samsun Ulaşım, Samsun'daki otobüs, tramvay ve teleferik hatlarının sefer saatlerini, güzergâhlarını ve ücretlerini tek yerde gösteren bir demo
 						projedir. Aynı veriyi hem bu web uygulaması hem de Claude gibi yapay zekâ asistanlarının bağlanabildiği bir MCP sunucusu sunar.
 					</p>
 					<p className="rounded-lg border border-accent/60 bg-accent-soft px-4 py-3 font-semibold text-ink">

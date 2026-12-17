@@ -7,6 +7,7 @@ export class NotFoundError extends Error {}
 export class InputError extends Error {}
 
 export const TRAM_REF = "tramvay";
+export const CABLE_CAR_REF = "teleferik";
 
 /** Hattın sefer bilgilendirme belgesi (R2'deki PDF), yoksa null */
 const pdfUrl = (l) => (l.pdf_key ? `/pdf/${l.pdf_key.replace(/^pdfs\//, "")}` : null);
@@ -135,19 +136,24 @@ export async function fareForPlan(db, plan) {
 	}
 }
 
+/** Bir aracın tarife satırları, API biçiminde. @param {any[]} tariffs @param {string} mode */
+export const fareRows = (tariffs, mode) =>
+	tariffs.filter((t) => t.mode === mode).map(({ tier, label, full, reduced }) => ({ tier, label, tam: full, indirimli: reduced }));
+
 /** Genel tarife + aktarma kuralı @param {D1Database} db */
 export async function tariff(db) {
 	const { tariffs, rules } = await getCatalog(db);
 	return {
 		tramvay: tariffs.filter((t) => t.mode === "tramvay").map(({ tier, label, full, reduced }) => ({ tier, label, tam: full, indirimli: reduced })),
 		otobus: tariffs.filter((t) => t.mode === "otobus").map(({ tier, label, full, reduced }) => ({ tier, label, tam: full, indirimli: reduced })),
+		teleferik: fareRows(tariffs, "teleferik"),
 		aktarma: {
 			ucretsizPencereDk: rules.free_window_min,
 			ucretsizAktarmaSayisi: rules.free_transfer_count,
 			ucretliAktarmaTL: rules.paid_transfer_fee,
 			farkAlinir: Boolean(rules.charge_difference),
 		},
-		not: "Hatların kendi ücreti genel tarifeyi ezer. İndirimli = öğrenci/eğitim.",
+		not: "Hatların kendi ücreti genel tarifeyi ezer. İndirimli = öğrenci/eğitim. Teleferik aktarma kuralına girmez, her geçiş ayrı ücretlidir.",
 	};
 }
 
