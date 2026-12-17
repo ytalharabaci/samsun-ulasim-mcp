@@ -2,7 +2,7 @@
 
 Samsun toplu taşıma verisini (otobüs, tramvay, teleferik, havalimanı servisi, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır. Veri D1'de durur ve Access ile korunan bir yönetim panelinden düzenlenir.
 
-Canlı adres: https://samsunulasim.com (MCP: `/mcp`, panel: `/admin`; eski https://samsun-ulasim.ytalharabaci.workers.dev de açık, sayfalar canonical ile alan adına işaret eder). İletişim: bilgi@samsunulasim.com · Staging: https://samsun-ulasim-staging.ytalharabaci.workers.dev
+Canlı adres: https://samsunulasim.com (MCP: `/mcp`, panel: `/admin`; eski https://samsun-ulasim.ytalharabaci.workers.dev de açık, sayfalar canonical ile alan adına işaret eder). İletişim: bilgi@samsunulasim.com · Staging: https://staging.samsunulasim.com (workers.dev adresi de açık)
 
 ## Bu proje ne için var
 
@@ -58,7 +58,7 @@ Kimlikler tek yerde: `resources.js` (`cloudflare.config.ts`, `scripts/*.js` ve `
 | Kaynak | Production | Staging |
 |---|---|---|
 | Worker | `samsun-ulasim` | `samsun-ulasim-staging` |
-| Alan adı | `samsunulasim.com` (Custom Domain, `resources.js` `domains`; workers.dev de açık) | yok (yalnızca workers.dev) |
+| Alan adı | `samsunulasim.com` (Custom Domain, `resources.js` `domains`; workers.dev de açık) | `staging.samsunulasim.com` (workers.dev de açık) |
 | D1 (EEUR) | `samsun-ulasim` (`6d7567ee-…`) | `samsun-ulasim-staging` (`b0ae7252-…`) |
 | R2 | `samsun-ulasim-files` (ortak): `pdfs/`, `data/bundle.json`, `snapshots/`, `backups/`, `images/` | aynı bucket, `staging/` önekiyle; `pdfs/` ortak |
 | Analytics Engine | `samsun_ulasim_events` | `samsun_ulasim_events_staging` |

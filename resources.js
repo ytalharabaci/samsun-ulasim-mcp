@@ -25,8 +25,9 @@ export const TARGETS = {
 		d1Name: "samsun-ulasim-staging",
 		dataset: "samsun_ulasim_events_staging",
 		filesPrefix: "staging/",
-		url: "https://samsun-ulasim-staging.ytalharabaci.workers.dev",
-		domains: [],
+		// workers.dev adresi de açık kalır. Staging indekslenmez (robots.txt: Disallow: /).
+		url: "https://staging.samsunulasim.com",
+		domains: ["staging.samsunulasim.com"],
 		limitNamespaces: { api: "2101", mcp: "2102" },
 	},
 };
