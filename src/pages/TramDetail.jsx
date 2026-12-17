@@ -2,6 +2,7 @@ import { api } from "../api.js";
 import { Card } from "../components/ui/Card.jsx";
 import { ErrorNotice } from "../components/ui/EmptyState.jsx";
 import { LineBadge } from "../components/ui/LineBadge.jsx";
+import { Photo } from "../components/ui/Photo.jsx";
 import { Skeleton } from "../components/ui/Skeleton.jsx";
 import { TabPanel, Tabs } from "../components/ui/Tabs.jsx";
 import { TRAM_GROUP } from "../lines.js";
@@ -35,6 +36,19 @@ export default function TramDetail() {
 					<TramNow data={now.data} />
 				</div>
 			</Card>
+
+			<Photo
+				src="/images/tramvay-durak.webp"
+				alt="Tekkeköy yönündeki durakta bekleyen turkuaz tramvay"
+				width={800}
+				height={450}
+				credit={{
+					author: "Krnzysf",
+					license: "CC BY-SA 4.0",
+					source: "https://commons.wikimedia.org/wiki/File:Samsun-CNR-Tram.jpg",
+					licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/deed.tr",
+				}}
+			/>
 
 			<Card title="Sefer sıklığı" id="siklik">
 				<Tabs label="Gün" idBase="tram-gun" items={DAYS} value={activeDay} onChange={(d) => setDay(d === now.data?.when.dayType ? null : d)} />
