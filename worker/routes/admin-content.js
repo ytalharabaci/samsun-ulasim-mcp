@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { checkImage, IMAGE_PREFIX } from "../content.js";
+import { fileKey } from "../files.js";
 import { body, HttpError } from "./admin-shared.js";
 
 const content = new Hono();
@@ -76,7 +77,7 @@ content.put("/announcements/:id{\\d+}", async (c) => {
 content.delete("/announcements/:id{\\d+}", async (c) => {
 	const row = await findAnnouncement(c.env.DB, Number(c.req.param("id")));
 	await c.env.DB.prepare("DELETE FROM announcements WHERE id = ?").bind(row.id).run();
-	if (row.image_key) await c.env.FILES.delete(row.image_key);
+	if (row.image_key) await c.env.FILES.delete(fileKey(c.env, row.image_key));
 	return c.json({ ok: true });
 });
 
@@ -93,16 +94,16 @@ content.put("/announcements/:id{\\d+}/image", async (c) => {
 		throw new HttpError(400, err.message);
 	}
 	const key = `${IMAGE_PREFIX}${crypto.randomUUID()}.${ext}`;
-	await c.env.FILES.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+	await c.env.FILES.put(fileKey(c.env, key), await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
 	await c.env.DB.prepare("UPDATE announcements SET image_key = ?, updated_at = datetime('now') WHERE id = ?").bind(key, row.id).run();
-	if (row.image_key) await c.env.FILES.delete(row.image_key);
+	if (row.image_key) await c.env.FILES.delete(fileKey(c.env, row.image_key));
 	return c.json({ ok: true, imageUrl: `/img/${key}` });
 });
 
 content.delete("/announcements/:id{\\d+}/image", async (c) => {
 	const row = await findAnnouncement(c.env.DB, Number(c.req.param("id")));
 	await c.env.DB.prepare("UPDATE announcements SET image_key = NULL, updated_at = datetime('now') WHERE id = ?").bind(row.id).run();
-	if (row.image_key) await c.env.FILES.delete(row.image_key);
+	if (row.image_key) await c.env.FILES.delete(fileKey(c.env, row.image_key));
 	return c.json({ ok: true });
 });
 

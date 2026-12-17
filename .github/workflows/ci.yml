@@ -1,0 +1,59 @@
+# Her PR'da ve korunan dallara her push'ta: kaynak dal kuralı, test + build, deploy önizlemesi.
+# Bu işlerin adları ruleset'te zorunlu kontrol olarak geçer; ad değişirse ruleset de güncellenmeli.
+name: CI
+
+on:
+  pull_request:
+    branches: [staging, main]
+  push:
+    branches: [staging, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-source:
+    name: PR kaynağı
+    runs-on: ubuntu-latest
+    steps:
+      # main'e yalnızca staging'den PR açılır: production'a giden her şey önce staging'de çalışmış olur.
+      - name: main'e yalnızca staging'den
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if [ "$BASE" = "main" ] && [ "$HEAD" != "staging" ]; then
+            echo "::error::main'e yalnızca staging dalından PR açılabilir (gelen: $HEAD)."
+            exit 1
+          fi
+          echo "Tamam: ${HEAD:-push} → ${BASE:-$GITHUB_REF_NAME}"
+
+  test:
+    name: Test ve build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test
+      - run: pnpm build
+
+  deploy-check:
+    name: Deploy önizlemesi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # --dry-run kimlik bilgisi istemez; hedef dala göre doğru Worker ve bağlamaları gösterir.
+      - name: cf deploy --dry-run
+        env:
+          TARGET: ${{ github.base_ref || github.ref_name }}
+        run: |
+          if [ "$TARGET" = "staging" ]; then pnpm exec cf deploy --dry-run --mode staging; else pnpm exec cf deploy --dry-run; fi

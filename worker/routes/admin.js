@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAccess } from "../access.js";
 import { analyticsSummary } from "../analytics.js";
 import { BACKUP_PREFIX, createBackup, exportBundle, listBackups } from "../backup.js";
+import { fileKey } from "../files.js";
 import { invalidate } from "../db.js";
 import { importBundle } from "../importer.js";
 import { trNormalize } from "../search.js";
@@ -226,7 +227,7 @@ admin.post("/import", async (c) => {
 	if (text) {
 		bundle = JSON.parse(text);
 	} else {
-		const obj = await c.env.FILES.get(BUNDLE_KEY);
+		const obj = await c.env.FILES.get(fileKey(c.env, BUNDLE_KEY));
 		if (!obj) throw new HttpError(404, `R2'de ${BUNDLE_KEY} bulunamadı`);
 		bundle = await obj.json();
 	}
@@ -236,15 +237,15 @@ admin.post("/import", async (c) => {
 });
 
 admin.get("/bundle", async (c) => {
-	const obj = await c.env.FILES.head(BUNDLE_KEY);
+	const obj = await c.env.FILES.head(fileKey(c.env, BUNDLE_KEY));
 	return c.json(obj ? { key: BUNDLE_KEY, size: obj.size, uploaded: obj.uploaded.toISOString() } : { key: BUNDLE_KEY, missing: true });
 });
 
 // ---- Yedekler ---------------------------------------------------------------
 
-admin.get("/backups", async (c) => c.json({ results: await listBackups(c.env.FILES) }));
+admin.get("/backups", async (c) => c.json({ results: await listBackups(c.env) }));
 
-admin.post("/backups", async (c) => c.json({ ok: true, ...(await createBackup(c.env.DB, c.env.FILES, c.get("adminEmail"))) }));
+admin.post("/backups", async (c) => c.json({ ok: true, ...(await createBackup(c.env.DB, c.env, c.get("adminEmail"))) }));
 
 admin.get("/export", async (c) => {
 	c.header("content-disposition", `attachment; filename="samsun-ulasim-${new Date().toISOString().slice(0, 10)}.json"`);
@@ -253,10 +254,10 @@ admin.get("/export", async (c) => {
 
 admin.post("/backups/restore", async (c) => {
 	const { key } = await body(c, z.object({ key: z.string().startsWith(BACKUP_PREFIX) }));
-	const obj = await c.env.FILES.get(key);
+	const obj = await c.env.FILES.get(fileKey(c.env, key));
 	if (!obj) throw new HttpError(404, "Yedek bulunamadı");
 	// Geri yüklemeden önce mevcut hâlin yedeği alınır: geri dönüş her zaman mümkün olsun.
-	const safety = await createBackup(c.env.DB, c.env.FILES, `${c.get("adminEmail")} (geri yükleme öncesi)`);
+	const safety = await createBackup(c.env.DB, c.env, `${c.get("adminEmail")} (geri yükleme öncesi)`);
 	const result = await importBundle(c.env.DB, await obj.json());
 	invalidate();
 	return c.json({ ok: true, restored: key, safetyBackup: safety.key, ...result });

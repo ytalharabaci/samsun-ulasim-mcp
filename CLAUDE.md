@@ -2,7 +2,7 @@
 
 Samsun toplu taşıma verisini (otobüs, tramvay, ücretler) bir **MCP sunucusu**, bir **REST API** ve **React ile yazılmış mobil öncelikli bir PWA** üzerinden sunan demo proje. Tek bir Cloudflare Worker olarak çalışır. Veri D1'de durur ve Access ile korunan bir yönetim panelinden düzenlenir.
 
-Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel: `/admin`)
+Canlı adres: https://samsun-ulasim.ytalharabaci.workers.dev (MCP: `/mcp`, panel: `/admin`) · Staging: https://samsun-ulasim-staging.ytalharabaci.workers.dev
 
 ## Bu proje ne için var
 
@@ -53,15 +53,20 @@ Bu projede Wrangler yerine **`cf`** CLI'si ve **`cloudflare.config.ts`** kullan�
 
 ## Kaynaklar
 
-| Kaynak | Ad / değer |
-|---|---|
-| Worker | `samsun-ulasim` |
-| D1 | `samsun-ulasim` (`6d7567ee-ef78-4c64-9a74-3e6c542d1e42`, EEUR) |
-| R2 | `samsun-ulasim-files` (EEUR): `pdfs/`, `data/bundle.json`, `snapshots/`, `backups/` |
-| Analytics Engine | `samsun_ulasim_events` (ilk yazmada oluşur) |
-| Access uygulaması | "Samsun Ulaşım yönetim paneli": `/admin` ve `/api/admin` yolları, yalnızca proje sahibinin e-postası |
+Kimlikler tek yerde: `resources.js` (`cloudflare.config.ts`, `scripts/*.js` ve `package.json` script'leri oradan okur).
+
+| Kaynak | Production | Staging |
+|---|---|---|
+| Worker | `samsun-ulasim` | `samsun-ulasim-staging` |
+| D1 (EEUR) | `samsun-ulasim` (`6d7567ee-…`) | `samsun-ulasim-staging` (`b0ae7252-…`) |
+| R2 | `samsun-ulasim-files` (ortak): `pdfs/`, `data/bundle.json`, `snapshots/`, `backups/`, `images/` | aynı bucket, `staging/` önekiyle; `pdfs/` ortak |
+| Analytics Engine | `samsun_ulasim_events` | `samsun_ulasim_events_staging` |
+| Access uygulaması | "Samsun Ulaşım yönetim paneli" | "Samsun Ulaşım yönetim paneli (staging)" |
+
+Access uygulamalarının ikisi de `/admin` ve `/api/admin` yollarını korur, yalnızca proje sahibinin e-postasına izin verir.
 | Analytics SQL binding | `ANALYTICS_SQL`: panel analitiğini token'sız sorgular (SQL API: tablo `events.analyticsEngine.samsun_ulasim_events`, örnekleme sütunu `sampleInterval`) |
-| Secret'lar | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN` |
+| Secret'lar | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN` (her Worker'da kendi Access uygulamasının değeri) |
+| Değişkenler | `FILES_PREFIX` (R2 öneki: production `""`, staging `"staging/"`), `EVENTS_DATASET` |
 | Build değişkeni | `VITE_CF_BEACON_TOKEN` (varsa Web Analytics beacon'ı eklenir) |
 
 Hesapta bu projeye ait olmayan başka Access uygulamaları var; onlara dokunma.
@@ -78,7 +83,8 @@ Panel analitiği ──> Analytics SQL binding (token yok)
 
 ```text
 samsun-ulasim-mcp/
-├── cloudflare.config.ts          # Worker, D1/R2/AE bağlantıları, assets
+├── cloudflare.config.ts          # Worker, D1/R2/AE bağlantıları, assets; moda göre (production/staging)
+├── resources.js                  # iki ortamın Cloudflare kaynak kimlikleri
 ├── vite.config.js                # React + Cloudflare + PWA + opsiyonel Web Analytics
 ├── migrations/                   # 0001_init (hat verisi), 0002_content (duyurular, SSS)
 ├── data/content/                 # örnek içerik: seed.sql + kapak görselleri (images/)
@@ -88,7 +94,9 @@ samsun-ulasim-mcp/
 │   ├── parse.js                  # snapshot → bundle.json
 │   ├── seed.js                   # yerel D1'e bundle yükler (panel import uç noktası üzerinden)
 │   ├── seed-remote.js            # uzak D1'e bundle yükler (cf d1 raw, Access gerekmez)
-│   └── seed-content.js           # örnek duyurular + SSS (data/content/) → D1, kapak görselleri → R2
+│   ├── seed-content.js           # örnek duyurular + SSS (data/content/) → D1, kapak görselleri → R2
+│   ├── migrate.js                # D1 migrasyonları, hedef ortama göre
+│   └── smoke-remote.js  smoke-lib.js  # yayın sonrası smoke (CI), saf MCP ayrıştırıcısı testli
 ├── worker/
 │   ├── index.js                  # Hono app: /api, /api/admin, /mcp, /pdf/:file, /img/…
 │   ├── db.js                     # katalog + versiyonlu bellek önbelleği
@@ -97,6 +105,7 @@ samsun-ulasim-mcp/
 │   ├── time.js  fare.js  search.js  content.js   # saf fonksiyonlar, birim testli
 │   ├── importer.js  backup.js    # bundle ↔ D1 ↔ R2
 │   ├── access.js  analytics.js
+│   ├── files.js  security.js     # R2 anahtar öneki (fileKey), güvenlik başlıkları
 │   └── routes/ api.js  mcp.js  mcp-shared.js  mcp-announcements.js  admin.js  admin-stops.js  admin-content.js  admin-shared.js
 ├── src/                          # React
 │   ├── App.jsx  api.js  lib.js (hook'lar)  lines.js  tram.js  home.js (saf, testli)
@@ -199,13 +208,36 @@ Tasarım işine başlamadan `frontend-design` skill'ini yükle. Grafik için `da
 | Test | `pnpm test` |
 | Snapshot'ı yeniden parse et | `pnpm parse` |
 | Yerel D1 kurulumu | `pnpm db:migrate:local`, sonra dev açıkken `pnpm seed` |
-| Uzak D1 kurulumu | `pnpm db:migrate:remote`, sonra `pnpm seed:remote` |
-| Örnek duyurular + SSS | `node scripts/seed-content.js --local` (yerel) ya da `pnpm seed:content` (uzak); içeriği sıfırlar |
+| Uzak D1 kurulumu | `pnpm db:migrate:remote`, sonra `pnpm seed:remote` (staging: `db:migrate:staging`, `seed:staging`) |
+| Örnek duyurular + SSS | `node scripts/seed-content.js --local` (yerel) ya da `pnpm seed:content` (uzak, staging: `seed:content:staging`); içeriği sıfırlar |
 | İkonları üret | `pnpm icons` (`public/icon.svg` → PNG'ler) |
 | Çevrimdışı smoke | `pnpm build && pnpm preview --port 4173`, sonra `pnpm smoke` |
-| Yayın | `pnpm deploy` (`cf deploy`); önce `cf deploy --dry-run` |
+| Yayın | **PR akışıyla** (aşağıda). Elle gerekirse: `pnpm run deploy` / `pnpm run deploy:staging` (`pnpm deploy` pnpm'in kendi komutudur, `run` şart) |
+| Yayın sonrası smoke | `pnpm smoke:remote` (production) ya da `node scripts/smoke-remote.js --mode staging` |
 
 Yerelde Access secret'ları yokken panel yalnızca localhost'tan açılır (`dev@localhost`). Başka her yerde fail-closed (503).
+
+## Ortamlar ve CI/CD
+
+| Ortam | Nerede | Ne zaman |
+|---|---|---|
+| Development | yerel (`pnpm dev`, yerel D1/R2) | her zaman |
+| Staging | `samsun-ulasim-staging` | `staging` dalına merge |
+| Production | `samsun-ulasim` | `staging` → `main` PR'ı merge edilip "production" ortamında onaylanınca |
+
+```text
+özellik dalı ──PR──> staging ──(test, migrasyon, deploy, smoke, ZAP)──PR──> main ──(onay)──> production
+```
+
+- **Doğrudan push kapalı.** `staging` (varsayılan dal) ve `main` ruleset'le korunur: PR zorunlu, 8 kontrol geçmeli, force push ve silme yok, bypass yok. Yalnızca merge commit (squash dalların geçmişini ayırır); "head dalını otomatik sil" kapalı.
+- `main`'e yalnızca `staging`'den PR: `ci.yml`'deki "PR kaynağı" işi denetler. `main` için "dal güncel olmalı" kapalı, çünkü her yayın `main`'e staging'de olmayan bir merge commit'i ekler.
+- Workflow'lar (`.github/workflows/`): `ci.yml` (PR kaynağı, test + build, `cf deploy --dry-run`), `security.yml` (Gitleaks, dependency-review, `pnpm audit`, CycloneDX SBOM; main'de imzalı attestation), `codeql.yml`, `deploy-staging.yml` (+ OWASP ZAP baseline, kurallar `.zap/rules.tsv`), `deploy-production.yml`. Dependabot PR'ları staging'e açılır.
+- Action'lar commit SHA'sıyla sabit; varsayılan izin `contents: read`. Cloudflare token'ı yalnızca `staging` ve `production` ortamlarının secret'larında (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`); PR işleri görmez.
+- Zorunlu kontrol adları ruleset'te geçer: bir işin `name`'ini değiştirirsen ruleset'i de güncelle (`gh api repos/{owner}/{repo}/rulesets`).
+- Güvenlik başlıkları iki yerde: statik dosyalar `public/_headers`, Worker yanıtları `worker/security.js`. Test ikisinin aynı kaldığını denetler. Yeni bir dış kaynak (CDN, tile sunucusu) eklersen CSP'ye de ekle.
+- Ortak R2: Worker R2'ye her erişimde `fileKey(env, key)` kullanır; D1'deki `image_key` öneksizdir.
+
+Ayrıntılı akış ve kurulum: `docs/ci-cd.md`.
 
 ## Çalışma akışı ve skill'ler
 
