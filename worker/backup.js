@@ -1,6 +1,8 @@
 // D1 ↔ R2 yedekleme. Yedek, parse çıktısıyla aynı "bundle" formatındadır (+ tramStations, announcements, faq),
 // böylece geri yükleme de importBundle ile tek atomik batch olarak yapılır.
 
+import { fileKey } from "./files.js";
+
 export const BACKUP_PREFIX = "backups/";
 
 /**
@@ -74,26 +76,27 @@ export async function exportBundle(db) {
 }
 
 /**
- * Yedeği R2'ye yazar.
+ * Yedeği R2'ye yazar. Dönen anahtar mantıksaldır (ortam öneki yok); R2'de fileKey ile öneklenir.
  * @param {D1Database} db
- * @param {R2Bucket} bucket
+ * @param {{ FILES: R2Bucket, FILES_PREFIX?: string }} env
  * @param {string} [by] yedeği alanın e-postası (metadata)
  */
-export async function createBackup(db, bucket, by = "") {
+export async function createBackup(db, env, by = "") {
 	const bundle = await exportBundle(db);
 	const key = `${BACKUP_PREFIX}${bundle.generatedAt.replace(/[:.]/g, "-")}.json`;
 	const body = JSON.stringify(bundle);
-	await bucket.put(key, body, {
+	await env.FILES.put(fileKey(env, key), body, {
 		httpMetadata: { contentType: "application/json" },
 		customMetadata: { by, lines: String(bundle.lines.length) },
 	});
 	return { key, size: body.length, lines: bundle.lines.length };
 }
 
-/** @param {R2Bucket} bucket */
-export async function listBackups(bucket) {
-	const { objects } = await bucket.list({ prefix: BACKUP_PREFIX, include: ["customMetadata"] });
+/** @param {{ FILES: R2Bucket, FILES_PREFIX?: string }} env */
+export async function listBackups(env) {
+	const prefix = fileKey(env, BACKUP_PREFIX);
+	const { objects } = await env.FILES.list({ prefix, include: ["customMetadata"] });
 	return objects
-		.map((o) => ({ key: o.key, size: o.size, uploaded: o.uploaded.toISOString(), by: o.customMetadata?.by ?? "", lines: Number(o.customMetadata?.lines ?? 0) }))
+		.map((o) => ({ key: BACKUP_PREFIX + o.key.slice(prefix.length), size: o.size, uploaded: o.uploaded.toISOString(), by: o.customMetadata?.by ?? "", lines: Number(o.customMetadata?.lines ?? 0) }))
 		.sort((a, b) => b.uploaded.localeCompare(a.uploaded));
 }

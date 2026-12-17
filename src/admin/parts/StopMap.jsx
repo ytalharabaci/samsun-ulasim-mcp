@@ -33,14 +33,14 @@ export default function StopMap({ position, onPick }) {
 			return;
 		}
 		if (!marker.current) {
-			// Leaflet'in varsayılan resimli ikonu yerine CSS'siz daire işaretçi
+			// Leaflet'in varsayılan resimli ikonu yerine daire işaretçi. Stil sınıfta (tokens.css):
+			// CSP satır içi stile izin vermez (style-src 'self').
 			marker.current = L.marker(position, {
 				draggable: true,
 				keyboard: true,
 				title: "Durak konumu",
 				icon: L.divIcon({
-					className: "",
-					html: '<span style="display:block;width:22px;height:22px;border-radius:50%;background:#133a63;border:3px solid #fff;box-shadow:0 1px 4px rgb(0 0 0 / .4)"></span>',
+					className: "stop-pin",
 					iconSize: [22, 22],
 					iconAnchor: [11, 11],
 				}),

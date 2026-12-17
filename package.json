@@ -11,13 +11,18 @@
 		"test": "vitest run",
 		"parse": "node scripts/parse.js",
 		"deploy": "cf deploy",
+		"deploy:staging": "cf deploy --mode staging",
 		"seed": "node scripts/seed.js",
-		"db:migrate:local": "cf d1 migrations apply 6d7567ee-ef78-4c64-9a74-3e6c542d1e42 --local",
-		"db:migrate:remote": "cf d1 migrations apply 6d7567ee-ef78-4c64-9a74-3e6c542d1e42",
+		"db:migrate:local": "node scripts/migrate.js --local",
+		"db:migrate:remote": "node scripts/migrate.js",
+		"db:migrate:staging": "node scripts/migrate.js --mode staging",
 		"icons": "pwa-assets-generator",
 		"smoke": "playwright-cli open --device=\"iPhone 15\" && playwright-cli --raw run-code --filename=test/e2e/offline-smoke.js && playwright-cli close",
+		"smoke:remote": "node scripts/smoke-remote.js",
 		"seed:remote": "node scripts/seed-remote.js",
-		"seed:content": "node scripts/seed-content.js"
+		"seed:staging": "node scripts/seed-remote.js --mode staging",
+		"seed:content": "node scripts/seed-content.js",
+		"seed:content:staging": "node scripts/seed-content.js --mode staging"
 	},
 	"dependencies": {
 		"@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",

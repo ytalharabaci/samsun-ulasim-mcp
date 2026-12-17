@@ -20,7 +20,7 @@ export function track(env, { channel, name, line = null, ms, status = 200 }) {
 	}
 }
 
-export const DATASET = "samsun_ulasim_events";
+export const DATASET = "samsun_ulasim_events"; // varsayılan; ortamın dataseti env.EVENTS_DATASET
 
 /**
  * Panel için özet: kanal/uç nokta dağılımı, en çok sorulan hatlar, günlük çağrı sayısı.
@@ -33,7 +33,7 @@ export async function analyticsSummary(env, days = 7) {
 	if (!env.ANALYTICS_SQL) return { configured: false };
 	const d = Math.min(Math.max(Math.trunc(days) || 7, 1), 90);
 	// SQL API adlandırması: örnekleme sütunu sampleInterval (eski API'de _sample_interval).
-	const table = `events.analyticsEngine.${DATASET}`;
+	const table = `events.analyticsEngine.${env.EVENTS_DATASET || DATASET}`;
 	const since = `timestamp > NOW() - INTERVAL '${d}' DAY`;
 	const query = async (sql) => (await env.ANALYTICS_SQL.query({ query: sql })).data;
 

@@ -1,0 +1,22 @@
+# OWASP ZAP baseline kuralları (sekmeyle ayrılmış): <kural id>	<IGNORE|INFO|WARN|FAIL|OUTOFSCOPE>	<açıklama ya da URL regex>
+# Listede olmayan her uyarı WARN sayılır ve fail_action açık olduğu için işi kırmızı yapar.
+
+# Panel Cloudflare Access arkasında: bu yolların yanıtı (yönlendirme, CF_AppSession çerezi, JWT) Access'in, bizim kodumuz değil.
+*	OUTOFSCOPE	https://[^/]+/(admin|api/admin)(/|$)
+
+# Zorunlu güvenlik başlıkları: eksikse iş kırmızı
+10020	FAIL	Clickjacking koruması (frame-ancestors)
+10021	FAIL	X-Content-Type-Options
+10035	FAIL	Strict-Transport-Security
+10038	FAIL	Content-Security-Policy
+10055	FAIL	CSP zayıflığı (unsafe-inline, unsafe-eval, joker kaynak)
+10054	FAIL	SameSite özniteliği olmayan çerez (uygulama çerez kullanmaz)
+
+# Gerekçeli istisnalar
+90004	IGNORE	COEP require-corp OSM harita karolarını engeller; cross-origin isolation gerektiren bir özellik yok. CORP ayrıca same-origin.
+90005	IGNORE	Sec-Fetch-* tarayıcının gönderdiği istek başlıklarıdır; ZAP kendi isteklerinde eksik olduğunu bildiriyor
+10015	IGNORE	HTML ve manifest bilerek max-age=0, must-revalidate: yeni sürüm hemen görünsün, çevrimdışı önbellek service worker'da
+10049	IGNORE	Önbelleklenebilirlik bilgisi; sefer yanıtları bilerek no-store, kabuk service worker önbelleğinde
+10094	IGNORE	Base64 sanılan dizeler derlenmiş paketteki karma ve sürüm kimlikleri
+10109	IGNORE	Bilgi: tek sayfa uygulaması (pasif taramada tüm yollar AJAX spider ile gezilir)
+10112	IGNORE	Oturum yönetimi bilgisi; uygulamada oturum yok (yalnızca Access paneli, kapsam dışı)
